@@ -150,8 +150,8 @@
   <div class="question-head"><h2 id="partyTitle">Case Party</h2><button type="button" id="closeParty" aria-label="Close party window" title="Return to case">✕</button></div>
   <div class="party-body">
     <form id="partySetup" class="party-setup">
-      <label>Session relay URL<input id="partyRelay" type="url" placeholder="https://case-party-relay.example.workers.dev" required></label>
-      <label>Learner page URL<input id="partyJoinPage" type="url" required></label>
+      <input id="partyRelay" type="hidden" value="https://case-party-relay.micahetter.workers.dev">
+      <input id="partyJoinPage" type="hidden" value="https://micahetter.me/CaseParty/join.html">
       <button type="submit" class="question-primary party-start">Start party</button>
       <p class="party-note">The case board stays local. Only the active polls, anonymous creatures, and submitted messages are shared.</p>
     </form>
@@ -215,8 +215,8 @@ $('#closeQuestion').addEventListener('click',()=>questionDialog.close());
 const partyDialog=$('#partyDialog'),cleanPartyDialog=partyDialog.cloneNode(true);
 let partyRoom=null,partyState=null,partyTimer=0,partyBusy=false,partyVersion=0;
 const partyRelay=$('#partyRelay'),partyJoinPage=$('#partyJoinPage');
-try{partyRelay.value=localStorage.getItem('casePartyRelay')||'';}catch{}
-partyJoinPage.value=location.protocol==='https:'||location.protocol==='http:'?new URL('join.html',location.href).href:'https://micahetter.me/caseparty/join.html';
+
+
 function partyError(message){$('#partyError').textContent=message;}
 function partyEndpoint(action=''){return partyRoom.relay+'/api/rooms/'+partyRoom.id+(action?'/'+action:'');}
 async function partyRequest(action='',body){
@@ -254,7 +254,7 @@ async function performParty(action){if(partyBusy||!partyRoom)return;partyBusy=tr
 $('#caseparty').onclick=()=>{partyDialog.showModal();};$('#closeParty').onclick=()=>partyDialog.close();
 $('#partySetup').addEventListener('submit',async event=>{
   event.preventDefault();if(partyBusy||partyRoom)return;partyBusy=true;partyError('');const start=$('button[type=submit]',$('#partySetup'));start.disabled=true;
-  try{const relay=new URL(partyRelay.value).origin,joinUrl=new URL(partyJoinPage.value).href;const response=await fetch(relay+'/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({joinUrl}),cache:'no-store'});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to start a party.');partyRoom={...data,relay};try{localStorage.setItem('casePartyRelay',relay);}catch{}$('#partyQR').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(data.qr);$('#partyLink').href=data.joinUrl;$('#partyLink').textContent=data.joinUrl;$('#partySetup').hidden=true;$('#partyActive').hidden=false;$('#caseparty').setAttribute('aria-pressed','true');partyState={count:0,avatars:[],poll:null,messages:[],spotlight:''};$('#partyAvatars').dataset.signature='';$('#partyInbox').dataset.signature='';renderParty();partyTick();}catch(error){partyError(error.message);}finally{partyBusy=false;start.disabled=false;}
+  try{const relay=new URL(partyRelay.value).origin,joinUrl=new URL(partyJoinPage.value).href;const response=await fetch(relay+'/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({joinUrl}),cache:'no-store'});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to start a party.');partyRoom={...data,relay};$('#partyQR').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(data.qr);$('#partyLink').href=data.joinUrl;$('#partyLink').textContent=data.joinUrl;$('#partySetup').hidden=true;$('#partyActive').hidden=false;$('#caseparty').setAttribute('aria-pressed','true');partyState={count:0,avatars:[],poll:null,messages:[],spotlight:''};$('#partyAvatars').dataset.signature='';$('#partyInbox').dataset.signature='';renderParty();partyTick();}catch(error){partyError(error.message);}finally{partyBusy=false;start.disabled=false;}
 });
 $('#copyPartyLink').onclick=async()=>{if(!partyRoom)return;try{await navigator.clipboard.writeText(partyRoom.joinUrl);partyError('Link copied.');}catch{partyError('Select and copy the join link above.');}};
 $('#partyAnswer').onclick=()=>{const title=questionText.value.trim(),choices=questionChoices.map(choice=>choice.value.trim());if(!title||choices.some(choice=>!choice)){partyError('Enter the question and all five answers in Ask a question first.');return;}if(partyState?.poll?.open&&!confirm('Replace the current poll and clear its votes?'))return;const key=document.getElementById('questionCorrect').value;performParty(()=>partyRequest('poll',{type:'answer',title,choices,correct:key===''?null:Number(key)}));};
