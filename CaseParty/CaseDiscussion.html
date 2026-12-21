@@ -247,7 +247,7 @@ for(const field of questionEditors){
   field.addEventListener('paste',event=>{event.preventDefault();document.execCommand('insertText',false,event.clipboardData?.getData('text/plain')||'');rememberQuestionSelection();});
   field.addEventListener('drop',event=>event.preventDefault());
 }
-for(const button of $('.question-format button',questionForm)){
+for(const button of $$('.question-format button',questionForm)){
   button.addEventListener('mousedown',event=>event.preventDefault());
   button.addEventListener('click',()=>formatQuestion(button.dataset.qcommand||'foreColor',button.dataset.qcolor||null));
 }
