@@ -62,7 +62,7 @@ export class PartyRoom {
     if (operation === 'join') {
       if (!AVATARS.includes(body.avatar)) return error('Choose a creature.');
       if (room.players.size >= 300) return error('This room is full.', 409);
-      const id = random(); room.players.set(id, { avatar: body.avatar, vote: [], endorsements: new Map(), messages: 0 });
+      const id = random(); room.players.set(id, { avatar: body.avatar, vote: [], answerVotes: [], endorsements: new Map(), messages: 0 });
       return json({ token: id, ...this.view(false, room.players.get(id)) });
     }
     if (operation === 'vote' && player) {
@@ -71,7 +71,16 @@ export class PartyRoom {
       const votes = body.choices;
       if (!Array.isArray(votes) || new Set(votes).size !== votes.length || votes.some(v => !Number.isInteger(v) || v < 0 || v >= poll.choices.length)) return error('Invalid choices.');
       if (votes.length > (poll.type === 'diagnosis' ? 3 : 1)) return error('Too many choices.');
-      player.vote = votes; return json(this.view(false, player));
+      player.vote = votes;
+      if (poll.type === 'answer') player.answerVotes = poll.choices.map((_, index) => votes.includes(index) ? 1 : 0);
+      return json(this.view(false, player));
+    }
+    if (operation === 'answerendorse' && player) {
+      const poll = room.poll;
+      if (!poll || poll.type !== 'answer' || !poll.open || body.poll !== poll.id) return error('Voting is closed.', 409);
+      if (!Number.isInteger(body.index) || body.index < 0 || body.index >= poll.choices.length || !Number.isInteger(body.count) || body.count < 0 || body.count > 3) return error('Invalid endorsement.');
+      player.answerVotes[body.index] = body.count;
+      return json(this.view(false, player));
     }
     if (operation === 'message' && player) {
       const text = clean(body.text, 500), kind = body.kind;
@@ -109,8 +118,11 @@ export class PartyRoom {
       const title = clean(body.title, 1200);
       if (!title) return error('Enter a question.');
       const correct = body.type === 'answer' && Number.isInteger(body.correct) && body.correct >= 0 && body.correct < choices.length ? body.correct : null;
-      room.poll = { id: ++room.sequence, type: body.type, title, choices, correct, open: true, revealed: false };
-      for (const p of room.players.values()) p.vote = [];
+      room.poll = { id: ++room.sequence, type: body.type, title, choices, correct, open: true, revealed: body.type === 'answer' };
+      if (body.type === 'answer' && body.rich && Array.isArray(body.rich.choices) && body.rich.choices.length === choices.length) {
+        room.poll.rich = { title: clean(body.rich.title, 8000), choices: body.rich.choices.map(choice => clean(choice, 2000)) };
+      }
+      for (const p of room.players.values()) { p.vote = []; p.answerVotes = []; }
       return json(this.view(true));
     }
     if (operation === 'control' && room.poll) {
@@ -148,16 +160,19 @@ export class PartyRoom {
     })).sort((a, b) => b.thumbs - a.thumbs);
     const result = { count: room.players.size, avatars: Array.from(room.players.values(), p => p.avatar), poll: null, diagnoses, spotlight: room.spotlight, expires: room.expires, joined: !!player };
     if (poll) {
-      const votes = [...room.players.values()].filter(p => p.vote.length);
+      const votes = [...room.players.values()].filter(p => poll.type === 'answer' ? p.answerVotes.some(count => count > 0) : p.vote.length);
       result.poll = { ...poll, submitted: votes.length };
       if (!host && !poll.revealed) delete result.poll.correct;
       if (host || poll.revealed) {
         result.poll.results = poll.choices.map((choice, index) => {
-          const ranked = votes.filter(p => p.vote.includes(index));
-          return { count: ranked.length, points: ranked.reduce((sum, p) => sum + (poll.type === 'diagnosis' ? 3 - p.vote.indexOf(index) : 1), 0), avatars: ranked.map(p => p.avatar) };
+          const ranked = votes.filter(p => poll.type === 'answer' ? (p.answerVotes[index] || 0) > 0 : p.vote.includes(index));
+          return { count: ranked.length, points: ranked.reduce((sum, p) => sum + (poll.type === 'diagnosis' ? 3 - p.vote.indexOf(index) : (p.answerVotes[index] || 0)), 0), avatars: ranked.map(p => p.avatar) };
         });
       }
-      if (player) result.poll.mine = player.vote;
+      if (player) {
+        result.poll.mine = poll.type === 'answer' ? poll.choices.map((_, i) => i).filter(i => player.answerVotes[i] > 0) : player.vote;
+        if (poll.type === 'answer') result.poll.answerMine = poll.choices.map((_, i) => player.answerVotes[i] || 0);
+      }
     }
     if (host) result.messages = room.messages;
     return result;

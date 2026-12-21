@@ -112,6 +112,10 @@
 .live-diagnosis-add{display:flex;gap:8px;margin-bottom:14px}.live-diagnosis-add input{min-width:0;flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:16px}.live-diagnosis-add button{font-size:14px}
 .live-diagnosis-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:9px 4px;border-bottom:1px solid #dfe5eb}.live-diagnosis-row:last-child{border:0}.live-diagnosis-text{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}.live-diagnosis-score{display:inline-flex;align-items:center;gap:4px;color:#275b90;background:#e7eff8;padding:5px 8px;border-radius:7px;font-size:.7em;white-space:nowrap;font-variant-numeric:tabular-nums}.live-diagnosis-remove{min-width:28px;min-height:28px;font-size:14px;padding:4px;color:#8c4040;border-color:transparent}.live-diagnosis-empty{font-size:15px;color:var(--muted)}
 @media print{#liveDifferential{display:none!important}#diffPane.live-mode #diffEditor{display:block!important}}
+.question-live-status{font-size:14px;color:var(--muted);margin:0 20px 10px;white-space:normal}
+.question-display li.live-answer{grid-template-columns:42px minmax(0,1fr) auto;align-items:center}
+.question-score{display:inline-flex;align-items:center;gap:4px;background:#e7eff8;color:#275b90;padding:6px 10px;border-radius:8px;font-size:clamp(15px,2vw,22px);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.question-display li.live-answer{grid-template-columns:32px minmax(0,1fr) auto;gap:6px}.question-score{padding:5px 6px}}
 </style>
 </head>
 <body>
@@ -175,11 +179,11 @@
       <div class="question-choice"><span>E</span><div id="choiceE" class="question-rich question-edit" contenteditable="true" role="textbox" aria-label="Choice E" aria-multiline="true" aria-required="true"></div></div>
       <p id="questionValidation" class="question-validation" role="status" hidden>Enter the question and all five answer choices.</p>
     </div>
-    <div class="question-actions"><button type="button" id="clearQuestion">Clear</button><button type="submit" class="question-primary">Show question</button></div>
+    <div class="question-actions"><button type="button" id="clearQuestion">Clear</button><button type="submit" class="question-primary">Ask question</button></div>
   </form>
   <div id="questionPresentation" hidden>
     <div class="question-display"><div id="presentQuestion" class="question-rich question-stem"></div><ol id="presentChoices"></ol></div>
-    <div class="question-actions"><button type="button" id="editQuestion">Edit</button><button type="button" id="doneQuestion" class="question-primary">Done</button></div>
+    <p id="questionLiveStatus" class="question-live-status" hidden></p><div class="question-actions"><button type="button" id="questionCloseVote" hidden>Close voting</button><button type="button" id="questionReveal" hidden>Hide results</button><button type="button" id="editQuestion">Edit</button><button type="button" id="doneQuestion" class="question-primary">Done</button></div>
   </div>
 </dialog>
 <dialog id="partyDialog" aria-labelledby="partyTitle">
@@ -193,7 +197,7 @@
     </form>
     <div id="partyActive" hidden>
       <div class="party-lobby"><img id="partyQR" class="party-qr" alt="Scan to join Case Party"><div><h3 id="partyCount">0 joined</h3><div id="partyAvatars" class="party-avatars" aria-label="Joined creatures"></div><a id="partyLink" class="party-join-link" target="_blank" rel="noopener"></a><button type="button" id="copyPartyLink">Copy join link</button></div></div>
-      <div class="party-controls" style="margin:15px 0"><button type="button" id="partyAnswer" class="question-primary">Vote on question</button><button type="button" id="partyDiagnoses" class="question-primary">View differential</button><button type="button" id="partyEnd" class="party-end">End & erase</button></div>
+      <div class="party-controls" style="margin:15px 0"><button type="button" id="partyAnswer" class="question-primary">Ask question</button><button type="button" id="partyDiagnoses" class="question-primary">View differential</button><button type="button" id="partyEnd" class="party-end">End & erase</button></div>
       <div id="partyPoll" class="party-results" hidden><h3 id="partyPollTitle"></h3><p id="partyPollInfo" class="party-note"></p><div class="party-controls"><button type="button" id="partyCloseVote">Close voting</button><button type="button" id="partyReveal">Reveal results</button></div><div id="partyResults"></div></div>
       <div id="partySpotlight" class="party-spotlight" hidden></div><button type="button" id="partyClearSpotlight" hidden>Clear spotlight</button>
       <details class="party-inbox" style="margin-top:14px"><summary id="partyInboxTitle">Anonymous inbox (0)</summary><div id="partyInbox"></div></details>
@@ -261,29 +265,64 @@ window.addEventListener('beforeprint',()=>{
   const list=$('ol',section);list.replaceChildren();
   if(question)for(const choice of questionChoices){const item=document.createElement('li');item.className='question-rich';item.innerHTML=choice.innerHTML;list.append(item);}
 });
-function displayQuestion(){
-  $('#presentQuestion').innerHTML=questionText.innerHTML;
-  const list=$('#presentChoices');list.replaceChildren();
-  questionChoices.forEach((choice,index)=>{
+let publishedQuestionId=null,publishedQuestionMarkup=null,questionResultSignature='';
+function renderQuestionChoices(markup,poll=null){
+  const list=$('#presentChoices'),values=markup.choices;
+  const ranked=values.map((html,index)=>({html,index,points:poll?.results?.[index]?.points||0}));
+  const showTotals=!!poll?.revealed;
+  if(showTotals)ranked.sort((a,b)=>b.points-a.points||a.index-b.index);
+  const signature=JSON.stringify([ranked,showTotals]);
+  if(signature===questionResultSignature)return;questionResultSignature=signature;
+  list.replaceChildren();
+  ranked.forEach(({html,index,points})=>{
     const row=document.createElement('li'),letter=document.createElement('span'),text=document.createElement('div');
-    letter.className='choice-letter';letter.textContent='ABCDE'[index];text.className='question-rich question-answer';text.innerHTML=choice.innerHTML;
-    row.append(letter,text);list.append(row);
+    letter.className='choice-letter';letter.textContent='ABCDE'[index];text.className='question-rich question-answer';text.innerHTML=html;
+    row.append(letter,text);
+    if(showTotals){row.classList.add('live-answer');const score=document.createElement('span');score.className='question-score';score.textContent='👍 '+points;row.append(score);}
+    list.append(row);
   });
+}
+function refreshPublishedQuestion(){
+  const poll=partyState?.poll;
+  if(questionPresentation.hidden||!publishedQuestionMarkup)return;
+  const active=!!partyRoom&&poll?.id===publishedQuestionId;
+  $('#questionLiveStatus').hidden=!active;$('#questionCloseVote').hidden=!active;$('#questionReveal').hidden=!active;
+  if(active){
+    $('#questionLiveStatus').textContent=poll.submitted+' / '+partyState.count+' learners voted · '+(poll.open?'Voting open':'Voting closed');
+    $('#questionCloseVote').textContent=poll.open?'Close voting':'Reopen voting';$('#questionReveal').textContent=poll.revealed?'Hide results':'Reveal results';
+    renderQuestionChoices(publishedQuestionMarkup,poll);
+  }else renderQuestionChoices(publishedQuestionMarkup);
+}
+function displayQuestion(poll=null,markup=null){
+  publishedQuestionId=poll?.id??null;
+  publishedQuestionMarkup=markup||{title:questionText.innerHTML,choices:questionChoices.map(choice=>choice.innerHTML)};
+  $('#presentQuestion').innerHTML=publishedQuestionMarkup.title;
+  questionResultSignature='';
   questionForm.hidden=true;questionPresentation.hidden=false;
-  $('#questionDialogTitle').textContent='Question';
+  $('#questionDialogTitle').textContent='Question';refreshPublishedQuestion();
   $('#doneQuestion').focus();
+}
+async function publishQuestion(){
+  const empty=questionEditors.find(field=>!questionPlain(field));
+  if(empty){$('#questionValidation').textContent='Enter the question and all five answer choices.';$('#questionValidation').hidden=false;empty.focus();return;}
+  if(!partyRoom){displayQuestion();return;}
+  if(partyBusy){$('#questionValidation').textContent='Please wait for the current party action to finish.';$('#questionValidation').hidden=false;return;}
+  if(partyState?.poll?.open&&!confirm('Replace the current question and clear its votes?'))return;
+  const title=questionPlain(questionText),choices=questionChoices.map(questionPlain);
+  const markup={title:questionText.innerHTML,choices:questionChoices.map(choice=>choice.innerHTML)};
+  const submit=$('button[type=submit]',questionForm);submit.disabled=true;partyBusy=true;partyVersion++;
+  try{const state=await partyRequest('poll',{type:'answer',title,choices,rich:markup});if(partyRoom){partyState=state;displayQuestion(state.poll,markup);renderParty();partyError('');}}
+  catch(error){$('#questionValidation').textContent=error.message;$('#questionValidation').hidden=false;}
+  finally{partyBusy=false;submit.disabled=false;}
 }
 function clearQuestion(){
   questionEditors.forEach(field=>field.replaceChildren());questionSelection=null;
   $('#questionValidation').hidden=true;$('#presentQuestion').textContent='';$('#presentChoices').replaceChildren();
 }
 $('#askquestion').addEventListener('click',()=>{questionDialog.showModal();editQuestion();});
-questionForm.addEventListener('submit',event=>{
-  event.preventDefault();
-  const empty=questionEditors.find(field=>!questionPlain(field));
-  if(empty){$('#questionValidation').hidden=false;empty.focus();return;}
-  displayQuestion();
-});
+questionForm.addEventListener('submit',event=>{event.preventDefault();publishQuestion();});
+$('#questionCloseVote').onclick=()=>performParty(()=>partyRequest('control',{open:!partyState.poll.open}));
+$('#questionReveal').onclick=()=>performParty(()=>partyRequest('control',{revealed:!partyState.poll.revealed}));
 $('#clearQuestion').addEventListener('click',()=>{clearQuestion();questionText.focus();});
 $('#editQuestion').addEventListener('click',editQuestion);
 $('#doneQuestion').addEventListener('click',()=>questionDialog.close());
@@ -341,13 +380,13 @@ function hideLiveDiagnoses(){
   liveDiagnosisSignature='';liveDiagnosisOrder='';liveDiagnosisMarkup.clear();requestFit();
 }
 function resetParty(){hideLiveDiagnoses();
-  clearTimeout(partyTimer);partyVersion++;partyRoom=null;partyState=null;partyBusy=false;
+  clearTimeout(partyTimer);partyVersion++;partyRoom=null;partyState=null;partyBusy=false;refreshPublishedQuestion();
   $('#partySetup').hidden=false;$('#partyActive').hidden=true;$('#partyQR').removeAttribute('src');$('#partyLink').removeAttribute('href');$('#partyLink').textContent='';
   $('#partyAvatars').replaceChildren();$('#partyResults').replaceChildren();$('#partyInbox').replaceChildren();$('#partyPollTitle').textContent='';$('#partySpotlight').textContent='';$('#caseparty').removeAttribute('aria-pressed');
 }
 function renderParty(){
   if(!partyRoom||!partyState)return;
-  const state=partyState,poll=state.poll;renderLiveDiagnoses(state.diagnoses);
+  const state=partyState,poll=state.poll;renderLiveDiagnoses(state.diagnoses);refreshPublishedQuestion();
   $('#partyCount').textContent=state.count+' joined';
   const avatarList=$('#partyAvatars'),avatarSignature=state.avatars.join('');
   if(avatarList.dataset.signature!==avatarSignature){avatarList.dataset.signature=avatarSignature;avatarList.replaceChildren();for(const icon of state.avatars){const span=document.createElement('span');span.textContent=icon;avatarList.append(span);}}
@@ -356,7 +395,7 @@ function renderParty(){
   const results=$('#partyResults');results.replaceChildren();
   if(poll?.revealed&&poll.results){
     const largest=Math.max(1,...poll.results.map(r=>r.points));
-    poll.results.map((result,index)=>({result,index})).sort((a,b)=>poll.type==='diagnosis'?b.result.points-a.result.points:a.index-b.index).forEach(({result,index})=>{const row=document.createElement('div');row.className='party-result';const title=document.createElement('strong');title.textContent=(poll.type==='answer'?String.fromCharCode(65+index)+'. ':'')+poll.choices[index]+(poll.correct===index?' ✓':'')+' · '+(poll.type==='diagnosis'?result.points+' points ('+result.count+' learners)':result.count+' votes');const bar=document.createElement('div');bar.className='party-bar';const fill=document.createElement('span');fill.style.width=100*result.points/largest+'%';bar.append(fill);const creatures=document.createElement('div');creatures.className='party-vote-avatars';creatures.textContent=result.avatars.join(' ');row.append(title,bar,creatures);results.append(row);});
+    poll.results.map((result,index)=>({result,index})).sort((a,b)=>b.result.points-a.result.points||a.index-b.index).forEach(({result,index})=>{const row=document.createElement('div');row.className='party-result';const title=document.createElement('strong');title.textContent=(poll.type==='answer'?String.fromCharCode(65+index)+'. ':'')+poll.choices[index]+(poll.correct===index?' ✓':'')+' · '+(poll.type==='diagnosis'?result.points+' points ('+result.count+' learners)':result.points+' thumbs up');const bar=document.createElement('div');bar.className='party-bar';const fill=document.createElement('span');fill.style.width=100*result.points/largest+'%';bar.append(fill);const creatures=document.createElement('div');creatures.className='party-vote-avatars';creatures.textContent=result.avatars.join(' ');row.append(title,bar,creatures);results.append(row);});
   }
   $('#partySpotlight').hidden=!state.spotlight;$('#partySpotlight').textContent=state.spotlight?'Spotlight: '+state.spotlight:'';$('#partyClearSpotlight').hidden=!state.spotlight;
   const inbox=$('#partyInbox');$('#partyInboxTitle').textContent='Anonymous inbox ('+state.messages.length+')';
@@ -373,7 +412,7 @@ $('#partySetup').addEventListener('submit',async event=>{
   try{const relay=new URL(partyRelay.value).origin,joinUrl=new URL(partyJoinPage.value).href;const response=await fetch(relay+'/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({joinUrl}),cache:'no-store'});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to start a party.');partyRoom={...data,relay};$('#partyQR').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(data.qr);$('#partyLink').href=data.joinUrl;$('#partyLink').textContent=data.joinUrl;$('#partySetup').hidden=true;$('#partyActive').hidden=false;$('#caseparty').setAttribute('aria-pressed','true');partyState={count:0,avatars:[],poll:null,messages:[],spotlight:''};const initialDiagnoses=[...seedDiagnosisMarkup().keys()];partyState=await partyRequest('diagnoses',{choices:initialDiagnoses});$('#partyAvatars').dataset.signature='';$('#partyInbox').dataset.signature='';renderParty();partyTick();}catch(error){partyError(error.message);}finally{partyBusy=false;start.disabled=false;}
 });
 $('#copyPartyLink').onclick=async()=>{if(!partyRoom)return;try{await navigator.clipboard.writeText(partyRoom.joinUrl);partyError('Link copied.');}catch{partyError('Select and copy the join link above.');}};
-$('#partyAnswer').onclick=()=>{const title=questionPlain(questionText),choices=questionChoices.map(questionPlain);if(!title||choices.some(choice=>!choice)){partyError('Enter the question and all five answers in Ask a question first.');return;}if(partyState?.poll?.open&&!confirm('Replace the current poll and clear its votes?'))return;performParty(()=>partyRequest('poll',{type:'answer',title,choices}));};
+$('#partyAnswer').onclick=()=>{partyDialog.close();questionDialog.showModal();editQuestion();};
 $('#partyDiagnoses').onclick=()=>{partyDialog.close();if(maximized&&maximized!==panes[1])maximizePanel(maximized);};
 $('#partyCloseVote').onclick=()=>performParty(()=>partyRequest('control',{open:!partyState.poll.open}));
 $('#partyReveal').onclick=()=>performParty(()=>partyRequest('control',{revealed:!partyState.poll.revealed}));
@@ -584,7 +623,7 @@ function saveCase(){
   $('#questionDialogTitle',copy).textContent='Ask a question';
   $('#questionText',copy).innerHTML=questionText.innerHTML;
   questionChoices.forEach(choice=>$('#'+choice.id,copy).innerHTML=choice.innerHTML);
-  $('#presentQuestion',copy).textContent='';$('#presentChoices',copy).replaceChildren();
+  $('#presentQuestion',copy).textContent='';$('#presentChoices',copy).replaceChildren();$('#questionLiveStatus',copy).hidden=true;$('#questionLiveStatus',copy).textContent='';$('#questionCloseVote',copy).hidden=true;$('#questionReveal',copy).hidden=true;
   const savedParty=cleanPartyDialog.cloneNode(true);
   copy.querySelector('#partyDialog').replaceWith(savedParty);
   copy.querySelector('#caseparty').removeAttribute('aria-pressed');
