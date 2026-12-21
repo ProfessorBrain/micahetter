@@ -51,7 +51,7 @@ export class PartyRoom {
       join.searchParams.set('relay', url.origin);
       const code = qr(0, 'M'); code.addData(join.href); code.make();
       const expires = Date.now() + FOUR_HOURS;
-      this.room = { id, host: random(), expires, players: new Map(), poll: null, messages: [], spotlight: '', sequence: 0 };
+      this.room = { id, host: random(), expires, players: new Map(), diagnoses: new Map(), poll: null, messages: [], spotlight: '', sequence: 0 };
       await this.ctx.storage.setAlarm(expires);
       return json({ id, hostToken: this.room.host, joinUrl: join.href, qr: code.createSvgTag({ cellSize: 5, margin: 20 }), expires });
     }
@@ -62,7 +62,7 @@ export class PartyRoom {
     if (operation === 'join') {
       if (!AVATARS.includes(body.avatar)) return error('Choose a creature.');
       if (room.players.size >= 300) return error('This room is full.', 409);
-      const id = random(); room.players.set(id, { avatar: body.avatar, vote: [], messages: 0 });
+      const id = random(); room.players.set(id, { avatar: body.avatar, vote: [], endorsements: new Map(), messages: 0 });
       return json({ token: id, ...this.view(false, room.players.get(id)) });
     }
     if (operation === 'vote' && player) {
@@ -77,10 +77,31 @@ export class PartyRoom {
       const text = clean(body.text, 500), kind = body.kind;
       if (!text || !['ask','suggest'].includes(kind)) return error('Enter a message.');
       if (player.messages >= 15 || room.messages.length >= 500) return error('Message limit reached.');
+      if (kind === 'suggest') {
+        const result = this.addDiagnosis(text);
+        if (!result) return error('The differential is full.');
+        player.messages++;
+        return json(this.view(false, player));
+      }
       player.messages++; room.messages.push({ id: random(), avatar: player.avatar, kind, text });
       return json({ ok: true });
     }
+    if (operation === 'endorse' && player) {
+      if (!room.diagnoses.has(body.id) || !Number.isInteger(body.count) || body.count < 0 || body.count > 3) return error('Invalid endorsement.');
+      if (body.count) player.endorsements.set(body.id, body.count);
+      else player.endorsements.delete(body.id);
+      return json(this.view(false, player));
+    }
     if (!host) return error('Access denied.', 403);
+    if (operation === 'diagnoses') {
+      if (Array.isArray(body.choices)) {
+        for (const choice of body.choices.slice(0, 100)) this.addDiagnosis(clean(choice, 500));
+      } else if (typeof body.remove === 'string') {
+        room.diagnoses.delete(body.remove);
+        for (const p of room.players.values()) p.endorsements.delete(body.remove);
+      } else if (!this.addDiagnosis(clean(body.text, 500))) return error('Enter a diagnosis or remove an existing option.');
+      return json(this.view(true));
+    }
     if (operation === 'poll') {
       if (!['answer','diagnosis'].includes(body.type) || !Array.isArray(body.choices)) return error('Invalid poll.');
       const choices = body.choices.map(choice => clean(choice, 500)).filter(Boolean);
@@ -108,9 +129,24 @@ export class PartyRoom {
     if (operation === 'end') { this.room = null; await this.ctx.storage.deleteAlarm(); return json({ ended: true }); }
     return error('Not found', 404);
   }
+  addDiagnosis(text) {
+    const diagnoses = this.room.diagnoses;
+    if (!text) return null;
+    const key = text.trim().replace(/\s+/g, ' ').toLowerCase();
+    for (const diagnosis of diagnoses.values()) if (diagnosis.key === key) return diagnosis;
+    if (diagnoses.size >= 100) return null;
+    const diagnosis = { id: random(), text, key };
+    diagnoses.set(diagnosis.id, diagnosis);
+    return diagnosis;
+  }
   view(host, player) {
     const room = this.room, poll = room.poll;
-    const result = { count: room.players.size, avatars: Array.from(room.players.values(), p => p.avatar), poll: null, spotlight: room.spotlight, expires: room.expires, joined: !!player };
+    const diagnoses = Array.from(room.diagnoses.values(), diagnosis => ({
+      id: diagnosis.id, text: diagnosis.text,
+      thumbs: Array.from(room.players.values()).reduce((sum, p) => sum + (p.endorsements.get(diagnosis.id) || 0), 0),
+      ...(player ? { mine: player.endorsements.get(diagnosis.id) || 0 } : {}),
+    })).sort((a, b) => b.thumbs - a.thumbs);
+    const result = { count: room.players.size, avatars: Array.from(room.players.values(), p => p.avatar), poll: null, diagnoses, spotlight: room.spotlight, expires: room.expires, joined: !!player };
     if (poll) {
       const votes = [...room.players.values()].filter(p => p.vote.length);
       result.poll = { ...poll, submitted: votes.length };

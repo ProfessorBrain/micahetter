@@ -91,6 +91,27 @@
 @media(max-width:640px){.party-lobby{grid-template-columns:1fr}.party-body{padding:12px}.party-qr{width:180px;height:180px}}
 @media(prefers-reduced-motion:reduce){.party-avatars span{animation:none}.party-bar span{transition:none}}
 @media print{#partyDialog{display:none!important}}
+.question-format{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 20px;border-bottom:1px solid var(--line);background:#fafbfc;position:sticky;top:0;z-index:2}
+.question-format button{min-width:34px;min-height:34px;padding:4px 8px;font-size:16px}
+.question-format .question-color{width:30px;min-width:30px;color:white;font-weight:700;background:var(--swatch);border-color:var(--swatch)}
+.question-format select{font:inherit;font-size:14px;border:1px solid var(--line);padding:7px;border-radius:6px;background:white;color:var(--ink)}
+.question-fields .question-field{font-size:14px;font-weight:650;display:grid;gap:6px}
+.question-fields .question-choice{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start;gap:10px}
+.question-choice>span{padding-top:11px;font-weight:650}
+.question-edit{--q-font:17px;font:inherit;font-size:var(--q-font);font-weight:400;line-height:1.4;color:var(--ink);background:white;border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%;min-width:0;min-height:44px;white-space:pre-wrap;overflow-wrap:anywhere}
+.question-edit:focus{outline:2px solid var(--accent);outline-offset:1px}
+#questionText{min-height:92px}
+.question-display .question-stem{--q-font:clamp(22px,3.7vw,37px);font-size:var(--q-font);font-weight:650;line-height:1.28;margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.question-display .question-answer{--q-font:clamp(19px,2.7vw,29px);font-size:var(--q-font);min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.question-rich font[size="1"]{font-size:calc(var(--q-font)*.65)}.question-rich font[size="2"]{font-size:calc(var(--q-font)*.82)}.question-rich font[size="3"]{font-size:var(--q-font)}.question-rich font[size="4"]{font-size:calc(var(--q-font)*1.15)}.question-rich font[size="5"]{font-size:calc(var(--q-font)*1.35)}.question-rich font[size="6"]{font-size:calc(var(--q-font)*1.6)}.question-rich font[size="7"]{font-size:calc(var(--q-font)*1.9)}
+.question-validation{font-size:14px;color:#a23630;margin:0}
+@media print{#questionPrint .question-rich{--q-font:12pt;font-size:12pt;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+#liveDifferential{display:none;padding:15px 20px;min-height:100%;font-size:var(--font,28px)}
+#diffPane.live-mode #liveDifferential{display:block}
+#diffPane.live-mode #diffEditor,#diffPane.live-mode .diagnosis-handle,#diffPane.live-mode .diagnosis-drop{display:none!important}
+.live-diagnosis-add{display:flex;gap:8px;margin-bottom:14px}.live-diagnosis-add input{min-width:0;flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:16px}.live-diagnosis-add button{font-size:14px}
+.live-diagnosis-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:9px 4px;border-bottom:1px solid #dfe5eb}.live-diagnosis-row:last-child{border:0}.live-diagnosis-text{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}.live-diagnosis-score{display:inline-flex;align-items:center;gap:4px;color:#275b90;background:#e7eff8;padding:5px 8px;border-radius:7px;font-size:.7em;white-space:nowrap;font-variant-numeric:tabular-nums}.live-diagnosis-remove{min-width:28px;min-height:28px;font-size:14px;padding:4px;color:#8c4040;border-color:transparent}.live-diagnosis-empty{font-size:15px;color:var(--muted)}
+@media print{#liveDifferential{display:none!important}#diffPane.live-mode #diffEditor{display:block!important}}
 </style>
 </head>
 <body>
@@ -126,23 +147,38 @@
     <div class="panehead"><h2 id="diffTitle">Differential diagnosis<span class="sub">Working diagnoses and reasoning</span></h2><div class="zoom" aria-label="Differential diagnosis text size"><button class="step" data-zoom="-1" title="Decrease differential text size" aria-label="Decrease differential text size">−</button><output aria-live="polite">100%</output><button class="step" data-zoom="1" title="Increase differential text size" aria-label="Increase differential text size">+</button><button class="fit" aria-pressed="true" title="Automatically fit differential text to the panel">Auto fit</button><button class="maximize" type="button" aria-label="Maximize panel" title="Maximize panel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div></div>
     <div class="viewport"><div class="editor" id="diffEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="diffTitle" data-placeholder="Type diagnoses here, one per line…" spellcheck="false"></div></div>
   </section>
-<section id="questionPrint" aria-hidden="true"><h2>Discussion question</h2><p></p><ol type="A"></ol></section></main>
+<section id="questionPrint" aria-hidden="true"><h2>Discussion question</h2><div class="question-rich question-print-stem"></div><ol type="A"></ol></section></main>
 <footer class="status"><span>Simulated cases only · No data saved or transmitted</span><span>Select text and scroll to resize · Drag diagnoses by their handles</span></footer>
 <dialog id="questionDialog" aria-labelledby="questionDialogTitle">
   <div class="question-head"><h2 id="questionDialogTitle">Ask a question</h2><button type="button" id="closeQuestion" aria-label="Close question" title="Close">✕</button></div>
   <form id="questionForm">
+    <div class="question-format" role="toolbar" aria-label="Question and answer formatting">
+      <button type="button" data-qcommand="bold" title="Bold" aria-label="Bold"><b>B</b></button>
+      <button type="button" data-qcommand="italic" title="Italic" aria-label="Italic"><i>I</i></button>
+      <button type="button" data-qcommand="underline" title="Underline" aria-label="Underline"><u>U</u></button>
+      <button type="button" data-qcommand="strikeThrough" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button>
+      <select id="questionFontSize" aria-label="Selected text size" title="Selected text size"><option value="" selected disabled>Size</option><option value="1">Smallest</option><option value="2">Small</option><option value="3">Normal</option><option value="4">Large</option><option value="5">Larger</option><option value="6">Extra large</option><option value="7">Largest</option></select>
+      <button type="button" class="question-color" data-qcolor="#20262d" style="--swatch:#20262d" title="Black" aria-label="Black text">A</button>
+      <button type="button" class="question-color" data-qcolor="#b3261e" style="--swatch:#b3261e" title="Red" aria-label="Red text">A</button>
+      <button type="button" class="question-color" data-qcolor="#197245" style="--swatch:#197245" title="Green" aria-label="Green text">A</button>
+      <button type="button" class="question-color" data-qcolor="#275b90" style="--swatch:#275b90" title="Blue" aria-label="Blue text">A</button>
+      <button type="button" class="question-color" data-qcolor="#7950a4" style="--swatch:#7950a4" title="Purple" aria-label="Purple text">A</button>
+      <button type="button" class="question-color" data-qcolor="#ad570b" style="--swatch:#ad570b" title="Orange" aria-label="Orange text">A</button>
+      <button type="button" data-qcommand="removeFormat" title="Clear selected formatting" aria-label="Clear selected formatting">Clear style</button>
+    </div>
     <div class="question-fields">
-      <label for="questionText">Question<textarea id="questionText" required></textarea></label>
-      <label class="question-choice" for="choiceA"><span>A</span><input id="choiceA" aria-label="Choice A" required></label>
-      <label class="question-choice" for="choiceB"><span>B</span><input id="choiceB" aria-label="Choice B" required></label>
-      <label class="question-choice" for="choiceC"><span>C</span><input id="choiceC" aria-label="Choice C" required></label>
-      <label class="question-choice" for="choiceD"><span>D</span><input id="choiceD" aria-label="Choice D" required></label>
-      <label class="question-choice" for="choiceE"><span>E</span><input id="choiceE" aria-label="Choice E" required></label><label for="questionCorrect">Correct answer (optional, for voting)<select id="questionCorrect"><option value="">No answer key</option><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option><option value="4">E</option></select></label>
+      <div class="question-field"><span id="questionTextLabel">Question</span><div id="questionText" class="question-rich question-edit" contenteditable="true" role="textbox" aria-labelledby="questionTextLabel" aria-multiline="true" aria-required="true"></div></div>
+      <div class="question-choice"><span>A</span><div id="choiceA" class="question-rich question-edit" contenteditable="true" role="textbox" aria-label="Choice A" aria-multiline="true" aria-required="true"></div></div>
+      <div class="question-choice"><span>B</span><div id="choiceB" class="question-rich question-edit" contenteditable="true" role="textbox" aria-label="Choice B" aria-multiline="true" aria-required="true"></div></div>
+      <div class="question-choice"><span>C</span><div id="choiceC" class="question-rich question-edit" contenteditable="true" role="textbox" aria-label="Choice C" aria-multiline="true" aria-required="true"></div></div>
+      <div class="question-choice"><span>D</span><div id="choiceD" class="question-rich question-edit" contenteditable="true" role="textbox" aria-label="Choice D" aria-multiline="true" aria-required="true"></div></div>
+      <div class="question-choice"><span>E</span><div id="choiceE" class="question-rich question-edit" contenteditable="true" role="textbox" aria-label="Choice E" aria-multiline="true" aria-required="true"></div></div>
+      <p id="questionValidation" class="question-validation" role="status" hidden>Enter the question and all five answer choices.</p>
     </div>
     <div class="question-actions"><button type="button" id="clearQuestion">Clear</button><button type="submit" class="question-primary">Show question</button></div>
   </form>
   <div id="questionPresentation" hidden>
-    <div class="question-display"><h3 id="presentQuestion"></h3><ol id="presentChoices"></ol></div>
+    <div class="question-display"><div id="presentQuestion" class="question-rich question-stem"></div><ol id="presentChoices"></ol></div>
     <div class="question-actions"><button type="button" id="editQuestion">Edit</button><button type="button" id="doneQuestion" class="question-primary">Done</button></div>
   </div>
 </dialog>
@@ -157,7 +193,7 @@
     </form>
     <div id="partyActive" hidden>
       <div class="party-lobby"><img id="partyQR" class="party-qr" alt="Scan to join Case Party"><div><h3 id="partyCount">0 joined</h3><div id="partyAvatars" class="party-avatars" aria-label="Joined creatures"></div><a id="partyLink" class="party-join-link" target="_blank" rel="noopener"></a><button type="button" id="copyPartyLink">Copy join link</button></div></div>
-      <div class="party-controls" style="margin:15px 0"><button type="button" id="partyAnswer" class="question-primary">Vote on question</button><button type="button" id="partyDiagnoses" class="question-primary">Rank diagnoses</button><button type="button" id="partyEnd" class="party-end">End & erase</button></div>
+      <div class="party-controls" style="margin:15px 0"><button type="button" id="partyAnswer" class="question-primary">Vote on question</button><button type="button" id="partyDiagnoses" class="question-primary">View differential</button><button type="button" id="partyEnd" class="party-end">End & erase</button></div>
       <div id="partyPoll" class="party-results" hidden><h3 id="partyPollTitle"></h3><p id="partyPollInfo" class="party-note"></p><div class="party-controls"><button type="button" id="partyCloseVote">Close voting</button><button type="button" id="partyReveal">Reveal results</button></div><div id="partyResults"></div></div>
       <div id="partySpotlight" class="party-spotlight" hidden></div><button type="button" id="partyClearSpotlight" hidden>Clear spotlight</button>
       <details class="party-inbox" style="margin-top:14px"><summary id="partyInboxTitle">Anonymous inbox (0)</summary><div id="partyInbox"></div></details>
@@ -170,25 +206,67 @@
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const questionDialog=$('#questionDialog'),questionForm=$('#questionForm'),questionPresentation=$('#questionPresentation');
 const questionText=$('#questionText'),questionChoices=['A','B','C','D','E'].map(letter=>$('#choice'+letter));
+const questionEditors=[questionText,...questionChoices];
+let questionSelection=null;
+function questionPlain(field){
+  function read(node){
+    if(node.nodeType===Node.TEXT_NODE)return node.nodeValue;
+    if(node.nodeType!==Node.ELEMENT_NODE)return '';
+    if(node.tagName==='BR')return '\n';
+    const text=Array.from(node.childNodes,read).join('');
+    return /^(DIV|P)$/.test(node.tagName)&&node!==field?'\n'+text+'\n':text;
+  }
+  return read(field).replace(/\n{3,}/g,'\n\n').trim();
+}
+function rememberQuestionSelection(){
+  if(!questionDialog.open||questionForm.hidden)return;
+  const selection=getSelection();if(!selection||!selection.rangeCount)return;
+  const field=questionEditors.find(editor=>editor.contains(selection.anchorNode)&&editor.contains(selection.focusNode));
+  if(field)questionSelection={field,range:selection.getRangeAt(0).cloneRange()};
+}
+function formatQuestion(command,value=null){
+  if(!questionSelection)return;
+  const {field,range}=questionSelection;
+  if(!field.contains(range.startContainer)||!field.contains(range.endContainer))return;
+  const stored=range.cloneRange();field.focus({preventScroll:true});
+  const selection=getSelection();selection.removeAllRanges();selection.addRange(stored);
+  document.execCommand('styleWithCSS',false,false);
+  document.execCommand(command,false,value);
+  rememberQuestionSelection();
+}
+document.addEventListener('selectionchange',rememberQuestionSelection);
+for(const field of questionEditors){
+  field.addEventListener('focus',rememberQuestionSelection);
+  field.addEventListener('pointerup',rememberQuestionSelection);
+  field.addEventListener('keyup',rememberQuestionSelection);
+  field.addEventListener('input',()=>{$('#questionValidation').hidden=true;rememberQuestionSelection();});
+  field.addEventListener('paste',event=>{event.preventDefault();document.execCommand('insertText',false,event.clipboardData?.getData('text/plain')||'');rememberQuestionSelection();});
+  field.addEventListener('drop',event=>event.preventDefault());
+}
+for(const button of $('.question-format button',questionForm)){
+  button.addEventListener('mousedown',event=>event.preventDefault());
+  button.addEventListener('click',()=>formatQuestion(button.dataset.qcommand||'foreColor',button.dataset.qcolor||null));
+}
+$('#questionFontSize').addEventListener('change',event=>{formatQuestion('fontSize',event.target.value);event.target.value='';});
 function editQuestion(){
   questionForm.hidden=false;questionPresentation.hidden=true;
   $('#questionDialogTitle').textContent='Ask a question';
-  questionText.focus();
+  $('#questionValidation').hidden=true;questionText.focus();
 }
 window.addEventListener('beforeprint',()=>{
   const section=$('#questionPrint');
-  const question=questionText.value.trim();
+  const question=questionPlain(questionText);
   section.classList.toggle('has-question',!!question);
-  $('p',section).textContent=question;
+  $('.question-print-stem',section).innerHTML=questionText.innerHTML;
   const list=$('ol',section);list.replaceChildren();
-  if(question)for(const choice of questionChoices){const item=document.createElement('li');item.textContent=choice.value.trim();list.append(item);}
+  if(question)for(const choice of questionChoices){const item=document.createElement('li');item.className='question-rich';item.innerHTML=choice.innerHTML;list.append(item);}
 });
 function displayQuestion(){
-  $('#presentQuestion').textContent=questionText.value.trim();
+  $('#presentQuestion').innerHTML=questionText.innerHTML;
   const list=$('#presentChoices');list.replaceChildren();
   questionChoices.forEach((choice,index)=>{
-    const row=document.createElement('li'),letter=document.createElement('span'),text=document.createElement('span');
-    letter.className='choice-letter';letter.textContent='ABCDE'[index];text.textContent=choice.value.trim();
+    const row=document.createElement('li'),letter=document.createElement('span'),text=document.createElement('div');
+    letter.className='choice-letter';letter.textContent='ABCDE'[index];text.className='question-rich question-answer';text.innerHTML=choice.innerHTML;
     row.append(letter,text);list.append(row);
   });
   questionForm.hidden=true;questionPresentation.hidden=false;
@@ -196,16 +274,14 @@ function displayQuestion(){
   $('#doneQuestion').focus();
 }
 function clearQuestion(){
-  questionText.value='';questionChoices.forEach(choice=>choice.value='');document.getElementById('questionCorrect').value='';
-  $('#presentQuestion').textContent='';$('#presentChoices').replaceChildren();
+  questionEditors.forEach(field=>field.replaceChildren());questionSelection=null;
+  $('#questionValidation').hidden=true;$('#presentQuestion').textContent='';$('#presentChoices').replaceChildren();
 }
 $('#askquestion').addEventListener('click',()=>{questionDialog.showModal();editQuestion();});
 questionForm.addEventListener('submit',event=>{
   event.preventDefault();
-  if([questionText,...questionChoices].some(field=>!field.value.trim())){
-    const empty=[questionText,...questionChoices].find(field=>!field.value.trim());
-    empty.value='';empty.reportValidity();return;
-  }
+  const empty=questionEditors.find(field=>!questionPlain(field));
+  if(empty){$('#questionValidation').hidden=false;empty.focus();return;}
   displayQuestion();
 });
 $('#clearQuestion').addEventListener('click',()=>{clearQuestion();questionText.focus();});
@@ -224,14 +300,54 @@ async function partyRequest(action='',body){
   const response=await fetch(partyEndpoint(action),{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+room.hostToken,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
   const data=await response.json();if(response.status===410&&partyRoom===room){resetParty();throw Error('The party ended or the relay restarted. Start a new party.');}if(!response.ok)throw Error(data.error||'The relay could not complete that request.');return data;
 }
-function resetParty(){
+let liveDiagnosisSignature='',liveDiagnosisOrder='',liveDiagnosisMarkup=new Map();
+function seedDiagnosisMarkup(){
+  const markup=new Map();
+  for(const row of diagnosisRows()){
+    const label=row.nodes.map(node=>node.textContent).join(' ').trim();if(!label)continue;
+    const wrapper=document.createElement('div');
+    if(row.nodes.length===1&&row.nodes[0].nodeType===1&&row.nodes[0].matches('div,p,li,h1,h2,h3,h4,h5,h6,blockquote'))wrapper.innerHTML=row.nodes[0].innerHTML;
+    else row.nodes.forEach(node=>wrapper.append(node.cloneNode(true)));
+    markup.set(label,wrapper.innerHTML);
+  }
+  return markup;
+}
+function renderLiveDiagnoses(diagnoses){
+  if(!Array.isArray(diagnoses))return;
+  const differentialPane=$('#diffPane'),board=$('#diffEditor');
+  if(!differentialPane.classList.contains('live-mode')){
+    liveDiagnosisMarkup=seedDiagnosisMarkup();liveDiagnosisOrder='';liveDiagnosisSignature='';
+    differentialPane.classList.add('live-mode');
+  }
+  const order=JSON.stringify(diagnoses.map(d=>[d.id,d.text]));
+  if(order!==liveDiagnosisOrder){
+    liveDiagnosisOrder=order;const fragment=document.createDocumentFragment();
+    for(const item of diagnoses){const line=document.createElement('div');if(liveDiagnosisMarkup.has(item.text))line.innerHTML=liveDiagnosisMarkup.get(item.text);else line.textContent=item.text;fragment.append(line);}
+    board.replaceChildren(fragment);panes[1].range=null;requestFit();
+  }
+  const signature=JSON.stringify(diagnoses);if(signature===liveDiagnosisSignature)return;liveDiagnosisSignature=signature;
+  const list=$('#liveDiagnosisList');list.replaceChildren();
+  if(!diagnoses.length){const empty=document.createElement('p');empty.className='live-diagnosis-empty';empty.textContent='Learner suggestions will appear here.';list.append(empty);}
+  for(const item of diagnoses){
+    const row=document.createElement('div');row.className='live-diagnosis-row';const text=document.createElement('div');text.className='live-diagnosis-text';if(liveDiagnosisMarkup.has(item.text))text.innerHTML=liveDiagnosisMarkup.get(item.text);else text.textContent=item.text;
+    const score=document.createElement('span');score.className='live-diagnosis-score';score.textContent='👍 '+item.thumbs;
+    const remove=document.createElement('button');remove.type='button';remove.className='live-diagnosis-remove';remove.textContent='✕';remove.title='Remove diagnosis';remove.setAttribute('aria-label','Remove '+item.text);remove.onclick=()=>{if(confirm('Remove this diagnosis from the live differential?'))performParty(()=>partyRequest('diagnoses',{remove:item.id}));};
+    row.append(text,score,remove);list.append(row);
+  }
+  requestFit();
+}
+function hideLiveDiagnoses(){
+  $('#diffPane').classList.remove('live-mode');$('#liveDiagnosisList')?.replaceChildren();
+  liveDiagnosisSignature='';liveDiagnosisOrder='';liveDiagnosisMarkup.clear();requestFit();
+}
+function resetParty(){hideLiveDiagnoses();
   clearTimeout(partyTimer);partyVersion++;partyRoom=null;partyState=null;partyBusy=false;
   $('#partySetup').hidden=false;$('#partyActive').hidden=true;$('#partyQR').removeAttribute('src');$('#partyLink').removeAttribute('href');$('#partyLink').textContent='';
   $('#partyAvatars').replaceChildren();$('#partyResults').replaceChildren();$('#partyInbox').replaceChildren();$('#partyPollTitle').textContent='';$('#partySpotlight').textContent='';$('#caseparty').removeAttribute('aria-pressed');
 }
 function renderParty(){
   if(!partyRoom||!partyState)return;
-  const state=partyState,poll=state.poll;
+  const state=partyState,poll=state.poll;renderLiveDiagnoses(state.diagnoses);
   $('#partyCount').textContent=state.count+' joined';
   const avatarList=$('#partyAvatars'),avatarSignature=state.avatars.join('');
   if(avatarList.dataset.signature!==avatarSignature){avatarList.dataset.signature=avatarSignature;avatarList.replaceChildren();for(const icon of state.avatars){const span=document.createElement('span');span.textContent=icon;avatarList.append(span);}}
@@ -254,11 +370,11 @@ async function performParty(action){if(partyBusy||!partyRoom)return;partyBusy=tr
 $('#caseparty').onclick=()=>{partyDialog.showModal();};$('#closeParty').onclick=()=>partyDialog.close();
 $('#partySetup').addEventListener('submit',async event=>{
   event.preventDefault();if(partyBusy||partyRoom)return;partyBusy=true;partyError('');const start=$('button[type=submit]',$('#partySetup'));start.disabled=true;
-  try{const relay=new URL(partyRelay.value).origin,joinUrl=new URL(partyJoinPage.value).href;const response=await fetch(relay+'/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({joinUrl}),cache:'no-store'});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to start a party.');partyRoom={...data,relay};$('#partyQR').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(data.qr);$('#partyLink').href=data.joinUrl;$('#partyLink').textContent=data.joinUrl;$('#partySetup').hidden=true;$('#partyActive').hidden=false;$('#caseparty').setAttribute('aria-pressed','true');partyState={count:0,avatars:[],poll:null,messages:[],spotlight:''};$('#partyAvatars').dataset.signature='';$('#partyInbox').dataset.signature='';renderParty();partyTick();}catch(error){partyError(error.message);}finally{partyBusy=false;start.disabled=false;}
+  try{const relay=new URL(partyRelay.value).origin,joinUrl=new URL(partyJoinPage.value).href;const response=await fetch(relay+'/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({joinUrl}),cache:'no-store'});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to start a party.');partyRoom={...data,relay};$('#partyQR').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(data.qr);$('#partyLink').href=data.joinUrl;$('#partyLink').textContent=data.joinUrl;$('#partySetup').hidden=true;$('#partyActive').hidden=false;$('#caseparty').setAttribute('aria-pressed','true');partyState={count:0,avatars:[],poll:null,messages:[],spotlight:''};const initialDiagnoses=[...seedDiagnosisMarkup().keys()];partyState=await partyRequest('diagnoses',{choices:initialDiagnoses});$('#partyAvatars').dataset.signature='';$('#partyInbox').dataset.signature='';renderParty();partyTick();}catch(error){partyError(error.message);}finally{partyBusy=false;start.disabled=false;}
 });
 $('#copyPartyLink').onclick=async()=>{if(!partyRoom)return;try{await navigator.clipboard.writeText(partyRoom.joinUrl);partyError('Link copied.');}catch{partyError('Select and copy the join link above.');}};
-$('#partyAnswer').onclick=()=>{const title=questionText.value.trim(),choices=questionChoices.map(choice=>choice.value.trim());if(!title||choices.some(choice=>!choice)){partyError('Enter the question and all five answers in Ask a question first.');return;}if(partyState?.poll?.open&&!confirm('Replace the current poll and clear its votes?'))return;const key=document.getElementById('questionCorrect').value;performParty(()=>partyRequest('poll',{type:'answer',title,choices,correct:key===''?null:Number(key)}));};
-$('#partyDiagnoses').onclick=()=>{const choices=[...new Set(diagnosisRows().map(row=>row.nodes.map(node=>node.textContent).join(' ').trim()).filter(Boolean))];if(choices.length<2){partyError('Enter at least two diagnoses in the differential, one per line.');return;}if(partyState?.poll?.open&&!confirm('Replace the current poll and clear its votes?'))return;performParty(()=>partyRequest('poll',{type:'diagnosis',title:'Rank your top three diagnoses',choices}));};
+$('#partyAnswer').onclick=()=>{const title=questionPlain(questionText),choices=questionChoices.map(questionPlain);if(!title||choices.some(choice=>!choice)){partyError('Enter the question and all five answers in Ask a question first.');return;}if(partyState?.poll?.open&&!confirm('Replace the current poll and clear its votes?'))return;performParty(()=>partyRequest('poll',{type:'answer',title,choices}));};
+$('#partyDiagnoses').onclick=()=>{partyDialog.close();if(maximized&&maximized!==panes[1])maximizePanel(maximized);};
 $('#partyCloseVote').onclick=()=>performParty(()=>partyRequest('control',{open:!partyState.poll.open}));
 $('#partyReveal').onclick=()=>performParty(()=>partyRequest('control',{revealed:!partyState.poll.revealed}));
 $('#partyClearSpotlight').onclick=()=>performParty(()=>partyRequest('clearspotlight',{}));
@@ -269,8 +385,8 @@ const panes=$$('.pane').map(el=>({el,editor:$('.editor',el),viewport:$('.viewpor
 let active=panes[0], split=Number(document.body.dataset.savedSplit)||56, fitFrame=0, maximized=null, caseGeneration=0;
 const workspace=$('#workspace'), divider=$('#divider');
 function setActive(p){active=p;$('#activeLabel').textContent=p===panes[0]?'Patient case':'Differential diagnosis';updateToolbar();}
-function setSize(p,n){p.size=n;p.editor.style.setProperty('--font',n+'px');p.out.value=Math.round(n/BASE*100)+'%';p.out.textContent=p.out.value;$('.step[data-zoom="-1"]',p.el).disabled=n<=MIN;$('.step[data-zoom="1"]',p.el).disabled=n>=MAX;}
-function fitPane(p){if(!p.auto||p.el.hidden)return;const scroll=p.viewport.scrollTop;let low=AUTO_MIN,high=AUTO_MAX,best=AUTO_MIN;while(low<=high){const mid=Math.floor((low+high)/2);p.editor.style.setProperty('--font',mid+'px');if(p.viewport.scrollHeight<=p.viewport.clientHeight+1){best=mid;low=mid+1;}else high=mid-1;}setSize(p,best);p.viewport.scrollTop=scroll;}
+function setSize(p,n){p.size=n;p.editor.style.setProperty('--font',n+'px');p.viewport.style.setProperty('--font',n+'px');p.out.value=Math.round(n/BASE*100)+'%';p.out.textContent=p.out.value;$('.step[data-zoom="-1"]',p.el).disabled=n<=MIN;$('.step[data-zoom="1"]',p.el).disabled=n>=MAX;}
+function fitPane(p){if(!p.auto||p.el.hidden)return;const scroll=p.viewport.scrollTop;let low=AUTO_MIN,high=AUTO_MAX,best=AUTO_MIN;while(low<=high){const mid=Math.floor((low+high)/2);p.editor.style.setProperty('--font',mid+'px');p.viewport.style.setProperty('--font',mid+'px');if(p.viewport.scrollHeight<=p.viewport.clientHeight+1){best=mid;low=mid+1;}else high=mid-1;}setSize(p,best);p.viewport.scrollTop=scroll;}
 function requestFit(){if(fitFrame)return;fitFrame=requestAnimationFrame(()=>{fitFrame=0;panes.forEach(fitPane);});}
 function toggleFit(p,on){p.auto=on;p.fit.setAttribute('aria-pressed',String(on));if(on)fitPane(p);}
 function keepRange(p){const s=getSelection();if(s&&s.rangeCount&&p.editor.contains(s.anchorNode)&&p.editor.contains(s.focusNode))p.range=s.getRangeAt(0).cloneRange();}
@@ -357,6 +473,10 @@ function pasteIntoPanel(event,p){
   }).catch(()=>alert('The clipboard image could not be read. Try copying it again.'));
 }
 const differential=panes[1];
+const liveDifferential=document.createElement('div');liveDifferential.id='liveDifferential';
+liveDifferential.innerHTML='<form class="live-diagnosis-add" id="liveDiagnosisForm"><input id="liveDiagnosisInput" placeholder="Add a diagnosis" aria-label="Add diagnosis" maxlength="500" required><button type="submit">Add</button></form><div id="liveDiagnosisList" aria-live="polite"></div>';
+differential.viewport.append(liveDifferential);
+$('#liveDiagnosisForm').addEventListener('submit',event=>{event.preventDefault();const input=$('#liveDiagnosisInput'),text=input.value.trim();if(!text)return;if(partyBusy)return;performParty(async()=>{const state=await partyRequest('diagnoses',{text});input.value='';return state;});});
 const handle=document.createElement('button');
 handle.type='button';handle.className='diagnosis-handle';handle.draggable=true;handle.hidden=true;
 handle.title='Drag to reorder diagnosis';handle.setAttribute('aria-label',handle.title);
@@ -447,7 +567,7 @@ divider.addEventListener('pointerdown',e=>{if(e.button!==0)return;pointer=e.poin
 divider.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;const rect=workspace.getBoundingClientRect(),cs=getComputedStyle(workspace),left=parseFloat(cs.paddingLeft),right=parseFloat(cs.paddingRight);setSplit(100*(e.clientX-rect.left-left-divider.offsetWidth/2)/(rect.width-left-right));});
 function endDrag(e){if(e.pointerId!==pointer)return;pointer=null;divider.classList.remove('dragging');document.body.classList.remove('resizing');}
 divider.addEventListener('pointerup',endDrag);divider.addEventListener('pointercancel',endDrag);divider.addEventListener('lostpointercapture',endDrag);divider.addEventListener('dblclick',()=>setSplit(56));divider.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();setSplit(e.key==='Home'?20:e.key==='End'?80:split+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?5:2));}});
-$('#newcase').addEventListener('click',()=>{if((panes.some(p=>(p.editor.textContent.trim()||p.editor.querySelector("img")))||[questionText,...questionChoices].some(field=>field.value.trim()))&&!confirm('Clear this case, differential diagnosis, and question? This cannot be undone.'))return;caseGeneration++;clearQuestion();finishDiagnosisDrag();if(maximized)maximizePanel(maximized);for(const p of panes){p.editor.replaceChildren();p.range=null;p.viewport.scrollTop=0;toggleFit(p,true);}setSplit(56);setActive(panes[0]);restoreRange(panes[0]);requestFit();});
+$('#newcase').addEventListener('click',()=>{if(partyRoom){if(!partyDialog.open)partyDialog.showModal();partyError('End the current party before starting a new case.');return;}if((panes.some(p=>(p.editor.textContent.trim()||p.editor.querySelector("img")))||questionEditors.some(field=>questionPlain(field)))&&!confirm('Clear this case, differential diagnosis, and question? This cannot be undone.'))return;caseGeneration++;clearQuestion();finishDiagnosisDrag();if(maximized)maximizePanel(maximized);for(const p of panes){p.editor.replaceChildren();p.range=null;p.viewport.scrollTop=0;toggleFit(p,true);}setSplit(56);setActive(panes[0]);restoreRange(panes[0]);requestFit();});
 $('#exportpdf').addEventListener('click',()=>window.print());
 function saveCase(){
   const copy=document.documentElement.cloneNode(true);
@@ -460,15 +580,15 @@ function saveCase(){
   $('#divider',copy).classList.remove('dragging');
   $('#divider',copy).setAttribute('aria-valuenow',String(Math.round(split)));
   const savedDialog=$('#questionDialog',copy);savedDialog.removeAttribute('open');
-  $('#questionForm',copy).hidden=false;$('#questionPresentation',copy).hidden=true;
+  $('#questionForm',copy).hidden=false;$('#questionPresentation',copy).hidden=true;$('#questionValidation',copy).hidden=true;
   $('#questionDialogTitle',copy).textContent='Ask a question';
-  $('#questionText',copy).textContent=questionText.value;
-  questionChoices.forEach(choice=>$('#'+choice.id,copy).setAttribute('value',choice.value));
+  $('#questionText',copy).innerHTML=questionText.innerHTML;
+  questionChoices.forEach(choice=>$('#'+choice.id,copy).innerHTML=choice.innerHTML);
   $('#presentQuestion',copy).textContent='';$('#presentChoices',copy).replaceChildren();
-  copy.querySelectorAll("#questionCorrect option").forEach(option=>option.toggleAttribute("selected",option.value===document.getElementById("questionCorrect").value));
   const savedParty=cleanPartyDialog.cloneNode(true);
   copy.querySelector('#partyDialog').replaceWith(savedParty);
   copy.querySelector('#caseparty').removeAttribute('aria-pressed');
+  copy.querySelector('#liveDifferential')?.remove();copy.querySelector('#diffPane').classList.remove('live-mode');
   const savedPanels=$$('.pane',copy);
   panes.forEach((p,index)=>{
     const savedPanel=savedPanels[index];
@@ -495,7 +615,7 @@ function saveCase(){
 }
 $('#savecase').addEventListener('click',saveCase);
 const full=$('#fullscreen');if(!document.fullscreenEnabled||!document.documentElement.requestFullscreen)full.hidden=true;else{full.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{alert('Full screen is unavailable in this browser. You can use the browser’s full-screen shortcut instead.');}});document.addEventListener('fullscreenchange',()=>{full.querySelector('span').textContent=document.fullscreenElement?'Exit full screen':'Full screen';requestFit();});}
-window.addEventListener('beforeunload',e=>{if(panes.some(p=>(p.editor.textContent.trim()||p.editor.querySelector("img")))||[questionText,...questionChoices].some(field=>field.value.trim())){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(panes.some(p=>(p.editor.textContent.trim()||p.editor.querySelector("img")))||questionEditors.some(field=>questionPlain(field))){e.preventDefault();e.returnValue='';}});
 if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(requestFit);panes.forEach(p=>observer.observe(p.viewport));}else window.addEventListener('resize',requestFit);
 setSplit(split);requestFit();panes[0].editor.focus({preventScroll:true});
 </script>
