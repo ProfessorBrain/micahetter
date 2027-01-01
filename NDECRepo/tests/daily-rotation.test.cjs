@@ -129,9 +129,20 @@ test("both cards advance daily, cover their pools before repeating, and avoid ov
       assert.notEqual(visual.url, selections[day - 1].visual.url);
     }
   }
-  for (const slot of ["teaching", "visual"]) {
-    assert.equal(new Set(selections.slice(0, 3).map(day => day[slot].url)).size, 3);
-    assert.equal(selections[0][slot].url, selections[3][slot].url);
+  for (const [slot, length] of [["teaching", 6], ["visual", 3]]) {
+    for (let start = 0; start < selections.length; start += length) {
+      assert.equal(new Set(selections.slice(start, start + length).map(day => day[slot].url)).size, length);
+    }
+  }
+});
+
+test("every teaching cycle includes all visuals even when the two rotations align", () => {
+  const site = app([...mixedResources, resource(7)]);
+  const days = site.json("Array.from({ length: 21 }, (_, day) => selectDailyFeatures(day))");
+  for (let start = 0; start < days.length; start += 7) {
+    const cycle = days.slice(start, start + 7);
+    assert.equal(new Set(cycle.map(day => day.teaching.url)).size, 7);
+    for (const day of cycle) assert.notEqual(day.teaching.url, day.visual.url);
   }
 });
 
@@ -148,7 +159,7 @@ test("duplicate URLs and collection rows do not occupy extra rotation slots", ()
     resource(8, "video", { duration: "Collection" }),
     resource(9, "infographic", { title: "Infographic Library" })
   ]);
-  assert.equal(site.run("dailyResourcePools().teaching.length"), 3);
+  assert.equal(site.run("dailyResourcePools().teaching.length"), 6);
   assert.equal(site.run("dailyResourcePools().visual.length"), 3);
 });
 

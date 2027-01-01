@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#26215c">
   <title>NDEC Neurology Learning Repository</title>
   <link rel="icon" href="assets/ndec-logo.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=20261020-5">
-  <script src="script.js?v=20261020-5" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261020-7">
+  <script src="script.js?v=20261020-7" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -153,14 +153,23 @@
 
         <dialog class="submission-dialog" id="submission-dialog" aria-labelledby="submit-title">
           <div class="submission-dialog-inner">
-            <button class="submission-dialog-close" id="submission-dialog-close" type="button" aria-label="Close submission form">×</button>
+            <button class="submission-dialog-close" id="submission-dialog-close" type="button" aria-label="Close submission dialog">×</button>
             <div class="submission-section-heading">
             <span class="section-kicker">Contribute</span>
-            <h2 id="submit-title">Submit a learning resource</h2>
-            <p>Propose digital neurology education material for NDEC peer review and possible publication in the repository.</p>
+            <h2 id="submit-title" tabindex="-1">How submissions work</h2>
             </div>
 
-          <form class="resource-submission-form" id="resource-submission-form" method="POST" enctype="multipart/form-data">
+          <div id="submission-intro" class="submission-intro">
+            <h3>Prepare your resource</h3>
+            <p>Have a file ready to attach (up to 10 MB). For a larger video or module, include a link and attach a supporting document. Make sure you have permission to share the material and remove all confidential patient information.</p>
+            <h3>Choose a review pathway</h3>
+            <p>Select one primary specialty, then request NDEC peer review and publication or publication only. Only resources that complete NDEC peer review receive the NDEC Peer Reviewed label.</p>
+            <h3>What happens after submission</h3>
+            <p>Your form and attachment go by email to the review team for your specialty. The team can contact you at the email address you provide. Publication depends on the review outcome.</p>
+            <button class="submit-resource-trigger" id="submission-continue" type="button">Continue to submission form</button>
+          </div>
+
+          <form class="resource-submission-form" id="resource-submission-form" method="POST" enctype="multipart/form-data" hidden>
             <input class="submission-honeypot" type="text" name="_honey" tabindex="-1" autocomplete="off">
 
             <div class="submission-form-grid">

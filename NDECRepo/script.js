@@ -580,19 +580,25 @@ function dailyResourcePools(resources = RESOURCES) {
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
     .map(([, resource]) => resource);
   const visualResources = specificResources.filter((resource) => ["infographic", "video"].includes(resource.format));
-  const teachingResources = specificResources.filter((resource) => !["infographic", "video"].includes(resource.format));
+  const teachingResources = specificResources.filter((resource) => !visualResources.includes(resource));
   return {
-    teaching: teachingResources.length ? teachingResources : specificResources,
+    teaching: visualResources.length === 1 && teachingResources.length
+      ? teachingResources
+      : [...teachingResources, ...visualResources],
     visual: visualResources
   };
 }
 
 function selectDailyFeatures(dayNumber = utcDayNumber()) {
   const pools = dailyResourcePools();
-  return {
-    teaching: dailyResource(pools.teaching, 0, dayNumber),
-    visual: dailyResource(pools.visual, 1, dayNumber)
-  };
+  const visual = dailyResource(pools.visual, 1, dayNumber);
+  let teaching = dailyResource(pools.teaching, 0, dayNumber);
+  if (teaching === visual && pools.visual.length > 1) {
+    // Both cards advance in lockstep during the visual block. Shift the
+    // whole block by one so every item still appears once per teaching cycle.
+    teaching = dailyResource(pools.visual, 1, pools.visual.indexOf(teaching));
+  }
+  return { teaching, visual };
 }
 
 function renderDailyFeatureStatus(message) {
@@ -930,13 +936,29 @@ async function prepareSubmission() {
   }
 }
 
-elements.submissionDialogButton.addEventListener("click", () => {
+const submissionIntro = document.querySelector("#submission-intro");
+const submissionTitle = document.querySelector("#submit-title");
+
+function showSubmissionStep(showForm) {
+  submissionIntro.hidden = showForm;
+  elements.submissionForm.hidden = !showForm;
+  submissionTitle.textContent = showForm ? "Submit a learning resource" : "How submissions work";
+  elements.submissionDialog.scrollTop = 0;
+  submissionTitle.focus();
+}
+
+document.querySelector("#submission-continue").addEventListener("click", () => {
+  showSubmissionStep(true);
   prepareSubmission();
+});
+
+elements.submissionDialogButton.addEventListener("click", () => {
   if (typeof elements.submissionDialog.showModal === "function") {
     elements.submissionDialog.showModal();
   } else {
     elements.submissionDialog.setAttribute("open", "");
   }
+  showSubmissionStep(false);
 });
 
 elements.submissionDialogClose.addEventListener("click", () => {
