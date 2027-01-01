@@ -9,15 +9,15 @@ let SPECIALTIES = [];
 let LANGUAGE_LABELS = {};
 
 const FORMAT_LABELS = {
-  "3d printing": "3D Printing",
+  toolkit: "Toolkit",
+  article: "Article",
+  game: "Game",
   video: "Video",
   infographic: "Infographic",
   module: "Online module",
-  article: "Article",
-  toolkit: "Toolkit",
-  game: "Game",
   reference: "Reference",
-  podcast: "Podcast"
+  podcast: "Podcast",
+  "3d printing": "3D Printing"
 };
 
 const FORMAT_ICONS = {
@@ -148,6 +148,11 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
 }
+
+const submissionFormat = document.querySelector("#submission-format");
+submissionFormat.innerHTML += Object.entries(FORMAT_LABELS).map(([value, label]) =>
+  `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`
+).join("");
 
 function normalize(value) {
   return String(value)
