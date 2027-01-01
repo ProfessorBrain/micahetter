@@ -877,7 +877,50 @@ elements.mobileFilterButton.addEventListener("click", openFilters);
 elements.filterClose.addEventListener("click", closeFilters);
 elements.filterBackdrop.addEventListener("click", closeFilters);
 
+const submissionEndpoint = "https://ndec-submissions.micahetter.workers.dev";
+let submissionWidget;
+let preparingSubmission = false;
+
+async function prepareSubmission() {
+  const status = document.querySelector("#submission-status");
+  if (preparingSubmission || submissionWidget !== undefined) return;
+  if (!submissionEndpoint) {
+    status.textContent = "Submissions are temporarily unavailable.";
+    return;
+  }
+  preparingSubmission = true;
+  try {
+    const response = await fetch(submissionEndpoint);
+    const { categories, siteKey } = await response.json();
+    if (!response.ok || !siteKey) throw new Error();
+    const select = document.querySelector("#primary-specialty");
+    select.options.length = 1;
+    for (const category of categories) select.add(new Option(category, category));
+    if (!window.turnstile) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.append(script);
+      });
+    }
+    submissionWidget = window.turnstile.render("#submission-check", {
+      sitekey: siteKey,
+      size: "flexible",
+      callback: () => { elements.submissionSubmit.disabled = false; },
+      "expired-callback": () => { elements.submissionSubmit.disabled = true; }
+    });
+    status.textContent = "";
+  } catch {
+    status.textContent = "Unable to load submissions. Close and reopen the form to retry.";
+  } finally {
+    preparingSubmission = false;
+  }
+}
+
 elements.submissionDialogButton.addEventListener("click", () => {
+  prepareSubmission();
   if (typeof elements.submissionDialog.showModal === "function") {
     elements.submissionDialog.showModal();
   } else {
@@ -924,7 +967,9 @@ function validateSubmissionFile() {
 
 elements.submissionFile.addEventListener("change", validateSubmissionFile);
 
-elements.submissionForm.addEventListener("submit", (event) => {
+elements.submissionForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (elements.submissionSubmit.disabled || submissionWidget === undefined) return;
   if (!validateSubmissionFile() || !elements.submissionForm.checkValidity()) {
     event.preventDefault();
     elements.submissionForm.reportValidity();
@@ -933,6 +978,24 @@ elements.submissionForm.addEventListener("submit", (event) => {
 
   elements.submissionSubmit.disabled = true;
   elements.submissionSubmit.textContent = "Uploading submission…";
+  const status = document.querySelector("#submission-status");
+  status.textContent = "";
+  try {
+    const response = await fetch(submissionEndpoint, {
+      method: "POST", body: new FormData(elements.submissionForm)
+    });
+    const result = await response.json();
+    status.textContent = result.message;
+    if (response.ok) {
+      elements.submissionForm.reset();
+      validateSubmissionFile();
+    }
+  } catch {
+    status.textContent = "Unable to confirm submission. Please try again.";
+  } finally {
+    elements.submissionSubmit.textContent = "Submit resource for review";
+    window.turnstile.reset(submissionWidget);
+  }
 });
 
 elements.aboutButton.addEventListener("click", () => {
@@ -959,7 +1022,7 @@ window.addEventListener("resize", () => {
 });
 
 window.addEventListener("pageshow", () => {
-  elements.submissionSubmit.disabled = false;
+  elements.submissionSubmit.disabled = submissionWidget === undefined || !window.turnstile.getResponse(submissionWidget);
   elements.submissionSubmit.textContent = "Submit resource for review";
   return refreshDailyFeaturesIfNeeded();
 });

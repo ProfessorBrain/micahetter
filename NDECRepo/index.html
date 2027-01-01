@@ -8,7 +8,7 @@
   <title>NDEC Neurology Learning Repository</title>
   <link rel="icon" href="assets/ndec-logo.png" type="image/png">
   <link rel="stylesheet" href="styles.css?v=20260918-2">
-  <script src="script.js?v=20261020-2" defer></script>
+  <script src="script.js?v=20261020-4" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -169,9 +169,7 @@
             <p>Propose digital neurology education material for NDEC peer review and possible publication in the repository.</p>
             </div>
 
-          <form class="resource-submission-form" id="resource-submission-form" action="https://formsubmit.co/micahetter@gmail.com" method="POST" enctype="multipart/form-data">
-            <input type="hidden" name="_subject" value="New NDEC Repository Submission">
-            <input type="hidden" name="_template" value="table">
+          <form class="resource-submission-form" id="resource-submission-form" method="POST" enctype="multipart/form-data">
             <input class="submission-honeypot" type="text" name="_honey" tabindex="-1" autocomplete="off">
 
             <div class="submission-form-grid">
@@ -243,8 +241,15 @@
               </label>
 
               <label class="submission-field">
-                <span>Subspecialty or topic <b aria-hidden="true">*</b></span>
-                <input type="text" name="Subspecialty or topic" list="submission-topics" required>
+                <span>Primary specialty <b aria-hidden="true">*</b></span>
+                <select name="Primary specialty" id="primary-specialty" required>
+                  <option value="">Choose one specialty</option>
+                </select>
+              </label>
+
+              <label class="submission-field submission-field-wide">
+                <span>Additional topic (optional)</span>
+                <input type="text" name="Subspecialty or topic" list="submission-topics">
                 <datalist id="submission-topics"></datalist>
               </label>
 
@@ -275,9 +280,11 @@
               <span>I created this material or have permission to submit it, have disclosed relevant access requirements or conflicts, and confirm that the submission contains no protected health information or other confidential patient information.</span>
             </label>
 
+            <div id="submission-check"></div>
+            <p id="submission-status" role="status"></p>
             <div class="submission-form-footer">
               <p>Do not upload patient-identifying or confidential information.</p>
-              <button id="submission-submit" type="submit">Submit resource for review</button>
+              <button id="submission-submit" type="submit" disabled>Submit resource for review</button>
             </div>
             </form>
           </div>
