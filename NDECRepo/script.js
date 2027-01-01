@@ -5,11 +5,11 @@ const LEVELS = [
   "Advanced & Subspecialty Practice"
 ];
 
-const ADDITIONAL_TOPICS = ["3D Printing"];
 let SPECIALTIES = [];
 let LANGUAGE_LABELS = {};
 
 const FORMAT_LABELS = {
+  "3d printing": "3D Printing",
   video: "Video",
   infographic: "Infographic",
   module: "Online module",
@@ -21,6 +21,7 @@ const FORMAT_LABELS = {
 };
 
 const FORMAT_ICONS = {
+  "3d printing": "3D",
   video: "▶",
   infographic: "i",
   module: "◫",
@@ -264,10 +265,10 @@ function parseGoogleSheetResources(table) {
 
     const level = validateSheetChoice(String(raw.level).trim(), LEVELS, "Level", rowNumber);
     const population = validateSheetChoice(normalize(raw.population), ["adult", "pediatric", "both"], "Population", rowNumber);
-    const format = validateSheetChoice(normalize(raw.format), Object.keys(FORMAT_LABELS), "Format", rowNumber);
+    const format = validateSheetChoice(normalize(raw.format).replace(/^3d[-_ ]?printing$/, "3d printing"), Object.keys(FORMAT_LABELS), "Format", rowNumber);
     const access = validateSheetChoice(normalize(raw.access), Object.keys(ACCESS_LABELS), "Access", rowNumber);
     const year = Number(raw.year);
-    const specialties = splitSheetList(raw.specialties);
+    const specialties = splitSheetList(raw.specialties).filter(topic => normalize(topic) !== "3d printing");
     const tags = splitSheetList(raw.tags);
     const languages = [...new Set(splitSheetList(raw.language).map((language) => (
       normalize(language).replace(/\s+/g, " ") === "not specified" ? DEFAULT_LANGUAGE : language
@@ -406,8 +407,7 @@ function renderCheckboxGroup(container, values, groupName, selectedSet, labels =
 
 function initializeFilters() {
   const creators = [...new Set(RESOURCES.map((resource) => resource.creator))].sort((a, b) => a.localeCompare(b));
-  const topics = [...new Set([...SPECIALTIES, ...ADDITIONAL_TOPICS])]
-    .sort((a, b) => a.localeCompare(b));
+  const topics = SPECIALTIES;
   LANGUAGE_LABELS = Object.fromEntries(RESOURCES.flatMap((resource) => (
     resource.languages.map((language) => [normalize(language), language])
   )));
