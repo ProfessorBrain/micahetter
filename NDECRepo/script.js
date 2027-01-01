@@ -91,7 +91,6 @@ let dailyFeatureDay = null;
 
 const state = {
   query: "",
-  audience: "all",
   creator: "",
   levels: new Set(),
   specialties: new Set(),
@@ -109,7 +108,6 @@ const elements = {
   aboutButton: document.querySelector("#about-button"),
   aboutDialog: document.querySelector("#about-dialog"),
   dailyFeatures: document.querySelector("#daily-features"),
-  audienceFilter: document.querySelector("#audience-filter"),
   creatorFilter: document.querySelector("#creator-filter"),
   levelOptions: document.querySelector("#level-options"),
   specialtyOptions: document.querySelector("#specialty-options"),
@@ -415,6 +413,15 @@ function initializeFilters() {
   )));
   const languages = Object.keys(LANGUAGE_LABELS)
     .sort((a, b) => LANGUAGE_LABELS[a].localeCompare(LANGUAGE_LABELS[b]));
+  if (RESOURCES.length) {
+    if (!creators.includes(state.creator)) state.creator = "";
+    for (const topic of state.specialties) {
+      if (!topics.includes(topic)) state.specialties.delete(topic);
+    }
+    for (const language of state.languages) {
+      if (!languages.includes(language)) state.languages.delete(language);
+    }
+  }
   elements.creatorFilter.innerHTML = `
     <option value="">All creators</option>
     ${creators.map((creator) => `<option value="${escapeHtml(creator)}">${escapeHtml(creator)}</option>`).join("")}`;
@@ -426,11 +433,6 @@ function initializeFilters() {
   renderCheckboxGroup(elements.languageOptions, languages, "languages", state.languages, LANGUAGE_LABELS);
   renderCheckboxGroup(elements.reviewOptions, Object.keys(REVIEW_LABELS), "reviews", state.reviews, REVIEW_LABELS);
   renderCheckboxGroup(elements.accessOptions, Object.keys(ACCESS_LABELS), "access", state.access, ACCESS_LABELS);
-}
-
-function audienceMatches(resource) {
-  if (state.audience === "all") return true;
-  return resource.population === state.audience || resource.population === "both";
 }
 
 function setMatches(set, values) {
@@ -464,7 +466,6 @@ function getFilteredResources() {
     ].join(" "));
 
     return (!query || haystack.includes(query))
-      && audienceMatches(resource)
       && (!state.creator || resource.creator === state.creator)
       && setMatches(state.levels, [resource.level])
       && setMatches(state.specialties, resource.specialties)
@@ -484,7 +485,8 @@ function getFilteredResources() {
       if (!aSite && bSite) return 1;
       return aSite.localeCompare(bSite) || a.title.localeCompare(b.title);
     }
-    return b.year - a.year || a.title.localeCompare(b.title);
+    // The sheet is append-only. IDs reflect row order, not publication dates.
+    return b.id - a.id;
   });
 }
 
@@ -514,8 +516,17 @@ function dailyResource(pool, offset = 0, dayNumber = utcDayNumber()) {
   return pool[index];
 }
 
+const directPreviews = new Map([
+  ["https://www.neudrawlogy.com/parinauds-syndrome", "https://www.neudrawlogy.com/s/Parinauds-syndrome.png"],
+  ["https://ndec.institute/ndec-toolkit", "https://static1.squarespace.com/static/631a5d98cdd6130f00594330/t/66ace57ced14b84f6cf10764/1722606972575/Child+Neurology+Social+Media+%283%29.png?format=1500w"],
+  ["https://ndec.institute/blog/godtxmk3o34ue52kskygz06wkwgjrx", "https://static1.squarespace.com/static/631a5d98cdd6130f00594330/t/64188e802f54e43c6c2e98d3/1679330948028/6.png?format=1500w"],
+  ["https://ndec.institute/blog/wvh9i28g63k54nx5djiskkvkomnuxy", "https://static1.squarespace.com/static/631a5d98cdd6130f00594330/631a5e0130fe9211e71e36bb/6475f325e770ef0554b1c199/1685451952727/New+Blog+Post+Announcement+Instagram+Post+%28Twitter+Post%29+%281%29.png?format=1500w"],
+  ["https://www.msif.org/news/2025/08/14/a-free-course-to-learn-all-about-ms-and-how-to-manage-it/", "https://www.msif.org/wp-content/uploads/2021/09/Banner-2-MOOC-understanding-MS.png"]
+]);
+
 function resourcePreviewUrl(resource) {
   if (resource.previewUrl) return resource.previewUrl;
+  if (directPreviews.has(resource.url)) return directPreviews.get(resource.url);
 
   const sourceUrl = new URL(resource.url);
   const hostname = sourceUrl.hostname.replace(/^www\./, "");
@@ -531,6 +542,7 @@ function resourcePreviewUrl(resource) {
     return `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
   }
 
+  if (resource.format !== "infographic" && resource.format !== "video") return "";
   const previewRequest = new URLSearchParams({
     url: resource.url,
     embed: "image.url"
@@ -543,6 +555,12 @@ function resourcePreviewUrl(resource) {
   }
 
   return `https://api.microlink.io/?${previewRequest.toString()}`;
+}
+
+function dailyPreviewImage(resource) {
+  const url = resourcePreviewUrl(resource);
+  if (!url) return "";
+  return `<img src="${escapeHtml(url)}" alt="Preview image for ${escapeHtml(resource.title)}" loading="eager" referrerpolicy="no-referrer">`;
 }
 
 function isSpecificDailyResource(resource) {
@@ -609,7 +627,7 @@ function renderDailyFeatures(dayNumber = utcDayNumber()) {
             <b>${escapeHtml(FORMAT_ICONS[teaching.format])}</b>
             <small>${escapeHtml(FORMAT_LABELS[teaching.format])}</small>
           </span>
-          <img src="${escapeHtml(resourcePreviewUrl(teaching))}" alt="Preview image for ${escapeHtml(teaching.title)}" loading="eager" referrerpolicy="no-referrer">
+          ${dailyPreviewImage(teaching)}
         </a>
         <div>
           <div class="badges">
@@ -634,7 +652,7 @@ function renderDailyFeatures(dayNumber = utcDayNumber()) {
           <b>${escapeHtml(FORMAT_ICONS[visual.format])}</b>
           <small>${escapeHtml(FORMAT_LABELS[visual.format])}</small>
         </span>
-        <img src="${escapeHtml(resourcePreviewUrl(visual))}" alt="Preview image for ${escapeHtml(visual.title)}" loading="eager" referrerpolicy="no-referrer">
+        ${dailyPreviewImage(visual)}
       </a>
       <div class="visual-caption">
         <div>
@@ -695,8 +713,7 @@ function renderResourceCard(resource) {
 }
 
 function activeFilterCount() {
-  return (state.audience === "all" ? 0 : 1)
-    + (state.creator ? 1 : 0)
+  return (state.creator ? 1 : 0)
     + state.levels.size
     + state.specialties.size
     + state.formats.size
@@ -716,7 +733,6 @@ function chip(label, type, value = "") {
 function renderActiveFilters() {
   const chips = [];
   if (state.query) chips.push(chip(`Search: ${state.query}`, "query"));
-  if (state.audience !== "all") chips.push(chip(`Population: ${populationLabel(state.audience)}`, "audience"));
   if (state.creator) chips.push(chip(`Creator: ${state.creator}`, "creator"));
   state.levels.forEach((value) => chips.push(chip(value, "levels", value)));
   state.specialties.forEach((value) => chips.push(chip(value, "specialties", value)));
@@ -731,12 +747,6 @@ function syncControls() {
   elements.searchInput.value = state.query;
   elements.creatorFilter.value = state.creator;
   elements.sortSelect.value = state.sort;
-
-  elements.audienceFilter.querySelectorAll("button").forEach((button) => {
-    const active = button.dataset.audience === state.audience;
-    button.classList.toggle("is-active", active);
-    button.setAttribute("aria-pressed", String(active));
-  });
 
   document.querySelectorAll("[data-group]").forEach((checkbox) => {
     checkbox.checked = state[checkbox.dataset.group].has(checkbox.value);
@@ -774,7 +784,6 @@ function render() {
 
 function clearAllFilters() {
   state.query = "";
-  state.audience = "all";
   state.creator = "";
   state.levels.clear();
   state.specialties.clear();
@@ -790,14 +799,16 @@ function scrollToBrowse() {
 }
 
 function closeFilters() {
+  const wasOpen = document.body.classList.contains("filter-open");
   document.body.classList.remove("filter-open");
   elements.mobileFilterButton.setAttribute("aria-expanded", "false");
+  if (wasOpen && window.innerWidth <= 820) elements.mobileFilterButton.focus();
 }
 
 function openFilters() {
   document.body.classList.add("filter-open");
   elements.mobileFilterButton.setAttribute("aria-expanded", "true");
-  window.setTimeout(() => elements.filterClose.focus(), 230);
+  elements.filterClose.focus();
 }
 
 elements.searchForm.addEventListener("submit", (event) => {
@@ -822,13 +833,6 @@ document.querySelectorAll("[data-query]").forEach((button) => {
     render();
     scrollToBrowse();
   });
-});
-
-elements.audienceFilter.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-audience]");
-  if (!button) return;
-  state.audience = button.dataset.audience;
-  render();
 });
 
 elements.filterPanel.addEventListener("change", (event) => {
@@ -864,7 +868,6 @@ elements.activeFilters.addEventListener("click", (event) => {
   const value = button.dataset.removeValue;
 
   if (type === "query") state.query = "";
-  else if (type === "audience") state.audience = "all";
   else if (type === "creator") state.creator = "";
   else state[type].delete(value);
   render();
@@ -879,6 +882,7 @@ elements.filterBackdrop.addEventListener("click", closeFilters);
 
 const submissionEndpoint = "https://ndec-submissions.micahetter.workers.dev";
 let submissionWidget;
+let uploadingSubmission = false;
 let preparingSubmission = false;
 
 async function prepareSubmission() {
@@ -908,8 +912,15 @@ async function prepareSubmission() {
     submissionWidget = window.turnstile.render("#submission-check", {
       sitekey: siteKey,
       size: "flexible",
-      callback: () => { elements.submissionSubmit.disabled = false; },
-      "expired-callback": () => { elements.submissionSubmit.disabled = true; }
+      callback: () => {
+        if (!uploadingSubmission) elements.submissionSubmit.disabled = false;
+        if (status.textContent.startsWith("Verification failed.")) status.textContent = "";
+      },
+      "expired-callback": () => { elements.submissionSubmit.disabled = true; },
+      "error-callback": () => {
+        elements.submissionSubmit.disabled = true;
+        status.textContent = "Verification failed. Check your connection and retry the security check.";
+      }
     });
     status.textContent = "";
   } catch {
@@ -969,13 +980,14 @@ elements.submissionFile.addEventListener("change", validateSubmissionFile);
 
 elements.submissionForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (elements.submissionSubmit.disabled || submissionWidget === undefined) return;
+  if (uploadingSubmission || elements.submissionSubmit.disabled || submissionWidget === undefined) return;
   if (!validateSubmissionFile() || !elements.submissionForm.checkValidity()) {
     event.preventDefault();
     elements.submissionForm.reportValidity();
     return;
   }
 
+  uploadingSubmission = true;
   elements.submissionSubmit.disabled = true;
   elements.submissionSubmit.textContent = "Uploading submission…";
   const status = document.querySelector("#submission-status");
@@ -993,6 +1005,7 @@ elements.submissionForm.addEventListener("submit", async (event) => {
   } catch {
     status.textContent = "Unable to confirm submission. Please try again.";
   } finally {
+    uploadingSubmission = false;
     elements.submissionSubmit.textContent = "Submit resource for review";
     window.turnstile.reset(submissionWidget);
   }
@@ -1013,7 +1026,6 @@ elements.aboutDialog.addEventListener("click", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && document.body.classList.contains("filter-open")) {
     closeFilters();
-    elements.mobileFilterButton.focus();
   }
 });
 
@@ -1022,6 +1034,7 @@ window.addEventListener("resize", () => {
 });
 
 window.addEventListener("pageshow", () => {
+  if (uploadingSubmission) return refreshDailyFeaturesIfNeeded();
   elements.submissionSubmit.disabled = submissionWidget === undefined || !window.turnstile.getResponse(submissionWidget);
   elements.submissionSubmit.textContent = "Submit resource for review";
   return refreshDailyFeaturesIfNeeded();

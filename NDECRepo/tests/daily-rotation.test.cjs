@@ -105,6 +105,18 @@ test("daily card headings have no numeric labels, including empty states", () =>
   }
 });
 
+test("recently added uses sheet order even when the last resource was published earlier", () => {
+  const site = app([resource(1), resource(2, "article", { year: 2014 })]);
+  assert.deepEqual(site.json("getFilteredResources().map(item => item.id)"), [2, 1]);
+});
+
+test("direct previews use the original infographic and prefer sheet overrides", () => {
+  const site = app([resource(1, "infographic", { url: "https://www.neudrawlogy.com/parinauds-syndrome" })]);
+  assert.equal(site.run("resourcePreviewUrl(RESOURCES[0])"), "https://www.neudrawlogy.com/s/Parinauds-syndrome.png");
+  site.run("RESOURCES[0].previewUrl = 'https://example.org/preview.png'");
+  assert.equal(site.run("resourcePreviewUrl(RESOURCES[0])"), "https://example.org/preview.png");
+});
+
 test("both cards advance daily, cover their pools before repeating, and avoid overlap", () => {
   const site = app();
   const selections = site.json("Array.from({ length: 30 }, (_, day) => selectDailyFeatures(20000 + day))");
