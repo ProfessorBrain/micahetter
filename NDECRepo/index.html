@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#26215c">
   <title>NDEC Neurology Learning Repository</title>
   <link rel="icon" href="assets/ndec-logo.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=20261020-9">
-  <script src="script.js?v=20261020-11" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261020-10">
+  <script src="script.js?v=20261020-12" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -118,6 +118,8 @@
           <div class="results-toolbar">
             <div class="active-filters" id="active-filters" aria-label="Active filters"></div>
             <div class="result-actions">
+              <button type="button" id="copy-link" aria-label="Copy link to these results">Copy link</button>
+              <span class="sr-only" id="copy-status" role="status"></span>
               <label for="sort-select">Sort</label>
               <select id="sort-select">
                 <option value="newest">Recently added</option>
@@ -132,6 +134,10 @@
             </div>
           </div>
 
+          <label id="manual-link" hidden>
+            Copy this link to share your results
+            <input id="shared-url" type="text" readonly>
+          </label>
           <div class="library-status" id="library-status" role="status" aria-live="polite">
             <span class="library-status-mark" aria-hidden="true"></span>
             <div>
@@ -284,7 +290,7 @@
       <span class="section-kicker">About</span>
       <h2 id="about-dialog-title">About the NDEC Learning Resource Index</h2>
       <p>The Neurology Digital Education Collaborative (NDEC) maintains this directory of digital resources for neurology education and clinical practice.</p>
-      <p>It is intended for medical students, residents, fellows, faculty, and practicing neurologists. Resources can be filtered by patient population, creator, learning level, subspecialty, format, language, review status, and access. Each listing opens the original resource from its publisher or creator.</p>
+      <p>Medical students, residents, fellows, faculty, and practicing neurologists can filter resources by creator, learning level, subspecialty, format, language, review status, and access. Each listing shows the patient population and links to the original resource.</p>
       <section class="dialog-level-key" aria-labelledby="dialog-level-title">
         <h3 id="dialog-level-title">Learning levels</h3>
         <p>Levels describe what a resource enables someone to do—not a learner’s training rank.</p>

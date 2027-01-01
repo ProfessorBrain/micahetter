@@ -721,6 +721,71 @@ function renderResourceCard(resource) {
     </article>`;
 }
 
+const sharedGroups = ["levels", "specialties", "formats", "languages", "reviews", "access"];
+
+function sharedLink(base) {
+  const url = new URL(base);
+  url.search = "";
+  url.hash = "browse";
+  const params = url.searchParams;
+  if (state.query) params.set("q", state.query);
+  if (state.creator) params.set("creator", state.creator);
+  for (const group of sharedGroups) {
+    for (const value of state[group]) params.append(group, value);
+  }
+  if (state.sort !== "newest") params.set("sort", state.sort);
+  if (state.view !== "list") params.set("view", state.view);
+  return url.href;
+}
+
+function restoreSharedLink(search) {
+  const params = new URLSearchParams(search);
+  state.query = (params.get("q") || "").trim();
+  state.creator = params.get("creator") || "";
+  const allowed = {
+    levels: LEVELS,
+    formats: Object.keys(FORMAT_LABELS),
+    reviews: Object.keys(REVIEW_LABELS),
+    access: Object.keys(ACCESS_LABELS)
+  };
+  for (const group of sharedGroups) {
+    const values = params.getAll(group).filter(value => value && (!allowed[group] || allowed[group].includes(value)));
+    state[group] = new Set(values);
+  }
+  const sort = params.get("sort");
+  state.sort = ["title", "level", "social"].includes(sort) ? sort : "newest";
+  state.view = params.get("view") === "grid" ? "grid" : "list";
+}
+
+const copyLinkButton = document.querySelector("#copy-link");
+const copyStatus = document.querySelector("#copy-status");
+const manualLink = document.querySelector("#manual-link");
+const sharedUrl = document.querySelector("#shared-url");
+let copyTimer;
+
+copyLinkButton.addEventListener("click", async () => {
+  window.clearTimeout(searchTimer);
+  window.clearTimeout(copyTimer);
+  state.query = elements.searchInput.value.trim();
+  render();
+  const url = sharedLink(window.location.href);
+  try {
+    await navigator.clipboard.writeText(url);
+    copyLinkButton.textContent = "Copied!";
+    copyStatus.textContent = "Link copied.";
+    copyTimer = window.setTimeout(() => {
+      copyLinkButton.textContent = "Copy link";
+      copyStatus.textContent = "";
+    }, 2000);
+  } catch {
+    manualLink.hidden = false;
+    sharedUrl.value = url;
+    sharedUrl.focus();
+    sharedUrl.select();
+    copyStatus.textContent = "Copy the selected link manually.";
+  }
+});
+
 function activeFilterCount() {
   return (state.creator ? 1 : 0)
     + state.levels.size
@@ -772,6 +837,7 @@ function syncControls() {
 }
 
 function render() {
+  manualLink.hidden = true;
   if (libraryState !== "ready") {
     elements.resourceList.innerHTML = "";
     elements.resourceList.hidden = true;
@@ -1071,4 +1137,5 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") return refreshDailyFeaturesIfNeeded();
 });
 
+restoreSharedLink(window.location?.search || "");
 loadLibrary();

@@ -94,6 +94,30 @@ function app(resources = mixedResources, timestamp = Date.UTC(2026, 9, 20, 12)) 
   };
 }
 
+test("shared links restore search, multiple filters, sorting and display after loading the sheet", async () => {
+  const site = app();
+  site.run(`
+    state.query = "Lesson & + café";
+    state.creator = "Example creator";
+    state.levels.add(LEVELS[2]);
+    state.specialties.add("General Neurology");
+    state.formats.add("video").add("infographic");
+    state.languages.add("english");
+    state.reviews.add("ndec");
+    state.access.add("free");
+    state.sort = "title";
+    state.view = "grid";
+  `);
+  const url = new URL(site.run("sharedLink('https://micahetter.me/NDECRepo/?old=1#top')"));
+  assert.equal(url.hash, "#browse");
+  assert.equal(url.searchParams.has("old"), false);
+  const recipient = app();
+  recipient.context.search = url.search;
+  await recipient.run("restoreSharedLink(search); loadLibrary()");
+  assert.equal(recipient.run("sharedLink('https://micahetter.me/NDECRepo/')"), url.href);
+  assert.equal(recipient.node("#search-input").value, "Lesson & + café");
+});
+
 test("daily card headings have no numeric labels, including empty states", () => {
   for (const resources of [mixedResources, [resource(1)], [resource(2, "video")]]) {
     const site = app(resources);
