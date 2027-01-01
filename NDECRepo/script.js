@@ -956,6 +956,7 @@ document.querySelector("#submission-continue").addEventListener("click", () => {
 });
 
 elements.submissionDialogButton.addEventListener("click", () => {
+  closeFilters();
   if (typeof elements.submissionDialog.showModal === "function") {
     elements.submissionDialog.showModal();
   } else {
