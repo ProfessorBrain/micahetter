@@ -135,7 +135,6 @@ const elements = {
   submissionDialogButton: document.querySelector("#submit-resource-button"),
   submissionDialogClose: document.querySelector("#submission-dialog-close"),
   submissionForm: document.querySelector("#resource-submission-form"),
-  submissionTopics: document.querySelector("#submission-topics"),
   submissionFile: document.querySelector("#submission-file"),
   submissionFileStatus: document.querySelector("#submission-file-status"),
   submissionSubmit: document.querySelector("#submission-submit")
@@ -428,7 +427,6 @@ function initializeFilters() {
 
   renderCheckboxGroup(elements.levelOptions, LEVELS, "levels", state.levels);
   renderCheckboxGroup(elements.specialtyOptions, topics, "specialties", state.specialties);
-  elements.submissionTopics.innerHTML = topics.map((topic) => `<option value="${escapeHtml(topic)}"></option>`).join("");
   renderCheckboxGroup(elements.formatOptions, Object.keys(FORMAT_LABELS), "formats", state.formats, FORMAT_LABELS);
   renderCheckboxGroup(elements.languageOptions, languages, "languages", state.languages, LANGUAGE_LABELS);
   renderCheckboxGroup(elements.reviewOptions, Object.keys(REVIEW_LABELS), "reviews", state.reviews, REVIEW_LABELS);
